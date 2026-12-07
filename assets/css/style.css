@@ -74,6 +74,13 @@ body {
   }
 }
 
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
 .library-link {
   display: inline-flex;
   align-items: center;
