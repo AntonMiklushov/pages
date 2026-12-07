@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Wordwisp — offline word game for Android</title>
+  <meta name="description" content="Trace letters to solve crosswords, fully offline.">
+  <link rel="alternate" hreflang="en" href="/wordwisp/">
+  <link rel="alternate" hreflang="ru" href="/ru/wordwisp/">
+  <link rel="alternate" hreflang="x-default" href="/wordwisp/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wordwisp — offline word game for Android">
+  <meta property="og:description" content="Trace letters to solve crosswords, fully offline.">
+  <meta property="og:url" content="https://miklushov.com/wordwisp/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://miklushov.com/wordwisp/assets/img/en-feature.jpg">
+  <link rel="icon" href="/wordwisp/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/wordwisp/assets/style.css">
+</head>
+<body class="landing">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <a class="pill" href="/ru/wordwisp/" lang="ru" hreflang="ru">Русский</a>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1 class="brand"><span class="mark" aria-hidden="true"></span>wordwisp</h1>
+        <p class="pitch">Trace letters to solve crosswords, fully offline.</p>
+        <p>Connect letters on a wheel to fill a crossword. Words that don’t fit the grid go to your bonus list. Stuck? Tap the hint and choose which letter to open.</p>
+      </div>
+      <div class="get" role="group" aria-label="Download">
+        <a class="button" href="https://github.com/AntonMiklushov/wordwisp/releases/latest">Download from GitHub</a>
+        <button type="button" disabled>Google Play <small>coming soon</small></button>
+        <button type="button" disabled>F-Droid <small>coming soon</small></button>
+      </div>
+      <picture>
+        <source srcset="/wordwisp/assets/img/en-feature.webp" type="image/webp">
+        <img src="/wordwisp/assets/img/en-feature.jpg" width="1024" height="500" alt="Letters W, I, S, P joined on a wheel beside a small crossword">
+      </picture>
+    </section>
+    <section aria-labelledby="modes">
+      <h2 id="modes">Game modes</h2>
+      <ul class="tiles">
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="2" width="5.5" height="5.5" rx="1.4"/><rect x="2" y="16" width="5.5" height="5.5" rx="1.4"/></svg><h3>Daily</h3><p>A new puzzle every day at each difficulty, with streaks, stats and an archive.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9.5 8.8 8.2 7.8 6.3 7.8C3.9 7.8 2 9.7 2 12C2 14.3 3.9 16.2 6.3 16.2C8.2 16.2 9.5 15.2 12 12C14.5 8.8 15.8 7.8 17.7 7.8C20.1 7.8 22 9.7 22 12C22 14.3 20.1 16.2 17.7 16.2C15.8 16.2 14.5 15.2 12 12Z"/></svg><h3>Endless</h3><p>Generated crosswords that never run out.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="15" r="5.8"/><circle cx="16.3" cy="15.8" r="4.7"/><circle cx="14" cy="6.4" r="4.2"/><path d="M7 9.3C9 9 10 7 10 6L17.8 6C17.8 9 17.4 10.6 19 12L15 20C12 18 10 20.8 7 20Z"/></svg><h3>Bloom</h3><p>A race against the clock. Each cleared board grows or reshapes, and at the end you see the words you missed.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="10" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="17" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="10" width="5.5" height="5.5" rx="1.4"/></svg><h3>Custom grid</h3><p>Draw your own crossword shape and share the puzzle as a short code.</p></li>
+      </ul>
+      <fieldset>
+        <legend>Difficulty</legend>
+        <label><input type="radio" name="tier" id="tier0">Easy</label>
+        <label><input type="radio" name="tier" id="tier1" checked>Medium</label>
+        <label><input type="radio" name="tier" id="tier2">Hard</label>
+        <label><input type="radio" name="tier" id="tier3">Expert</label>
+      </fieldset>
+      <p class="note">One slider on the home screen sets the difficulty for Daily, Endless and Bloom. Tap a found word to read its definition. Play in English or Russian, with drag or tap controls and a light or dark theme.</p>
+    </section>
+    <section aria-labelledby="shots">
+      <h2 id="shots">Screenshots</h2>
+      <div class="strip" tabindex="0" role="region" aria-labelledby="shots">
+        <picture><source srcset="/wordwisp/assets/img/en-01-home.webp" type="image/webp"><img src="/wordwisp/assets/img/en-01-home.jpg" width="540" height="960" alt="Home screen"></picture>
+        <picture><source srcset="/wordwisp/assets/img/en-02-puzzle.webp" type="image/webp"><img src="/wordwisp/assets/img/en-02-puzzle.jpg" width="540" height="960" alt="Crossword puzzle"></picture>
+        <picture><source srcset="/wordwisp/assets/img/en-03-bloom.webp" type="image/webp"><img src="/wordwisp/assets/img/en-03-bloom.jpg" width="540" height="960" alt="Bloom board"></picture>
+        <picture><source srcset="/wordwisp/assets/img/en-04-bloom-result.webp" type="image/webp"><img src="/wordwisp/assets/img/en-04-bloom-result.jpg" width="540" height="960" alt="Bloom result"></picture>
+        <picture><source srcset="/wordwisp/assets/img/en-05-custom-grid.webp" type="image/webp"><img src="/wordwisp/assets/img/en-05-custom-grid.jpg" width="540" height="960" alt="Custom grid editor"></picture>
+        <picture><source srcset="/wordwisp/assets/img/en-06-result.webp" type="image/webp"><img src="/wordwisp/assets/img/en-06-result.jpg" width="540" height="960" alt="Puzzle result"></picture>
+      </div>
+    </section>
+    <section aria-labelledby="facts">
+      <h2 id="facts">The facts</h2>
+      <ul class="tiles">
+        <li class="tile"><h3>Offline</h3><p>Works fully without internet.</p></li>
+        <li class="tile"><h3>No ads</h3><p>No tracking and no in-app purchases.</p></li>
+        <li class="tile"><h3>No accounts</h3><p>Nothing to sign up for.</p></li>
+        <li class="tile"><h3>GPL-3.0</h3><p>Free and open source.</p></li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/AntonMiklushov/wordwisp">Source code</a>
+    <a href="https://github.com/AntonMiklushov/wordwisp/issues">Report an issue</a>
+    <a href="/wordwisp/privacy/">Privacy policy</a>
+    <a href="/">miklushov.com</a>
+  </footer>
+</body>
+</html>

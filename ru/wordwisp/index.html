@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Wordwisp — игра в слова для Android без интернета</title>
+  <meta name="description" content="Соединяйте буквы и решайте кроссворды без интернета.">
+  <link rel="alternate" hreflang="en" href="/wordwisp/">
+  <link rel="alternate" hreflang="ru" href="/ru/wordwisp/">
+  <link rel="alternate" hreflang="x-default" href="/wordwisp/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wordwisp — игра в слова для Android без интернета">
+  <meta property="og:description" content="Соединяйте буквы и решайте кроссворды без интернета.">
+  <meta property="og:url" content="https://miklushov.com/ru/wordwisp/">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:image" content="https://miklushov.com/wordwisp/assets/img/ru-feature.jpg">
+  <link rel="icon" href="/wordwisp/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/wordwisp/assets/style.css">
+</head>
+<body class="landing">
+  <a class="skip" href="#main">К содержанию</a>
+  <header>
+    <a class="pill" href="/wordwisp/" lang="en" hreflang="en">English</a>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1 class="brand"><span class="mark" aria-hidden="true"></span>wordwisp</h1>
+        <p class="pitch">Соединяйте буквы и решайте кроссворды без интернета.</p>
+        <p>Соединяйте буквы на круге, чтобы заполнить кроссворд. Слова, которые не подходят к сетке, попадают в список бонусных. Застряли? Нажмите подсказку и выберите, какую букву открыть.</p>
+      </div>
+      <div class="get" role="group" aria-label="Скачать">
+        <a class="button" href="https://github.com/AntonMiklushov/wordwisp/releases/latest">Скачать с GitHub</a>
+        <button type="button" disabled>Google Play <small>скоро</small></button>
+        <button type="button" disabled>F-Droid <small>скоро</small></button>
+      </div>
+      <picture>
+        <source srcset="/wordwisp/assets/img/ru-feature.webp" type="image/webp">
+        <img src="/wordwisp/assets/img/ru-feature.jpg" width="1024" height="500" alt="Буквы С, Л, О, В, О соединены на круге рядом с маленьким кроссвордом">
+      </picture>
+    </section>
+    <section aria-labelledby="modes">
+      <h2 id="modes">Режимы игры</h2>
+      <ul class="tiles">
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="2" width="5.5" height="5.5" rx="1.4"/><rect x="2" y="16" width="5.5" height="5.5" rx="1.4"/></svg><h3>Ежедневный кроссворд</h3><p>Новое задание каждый день на каждом уровне сложности, серии побед, статистика и архив.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9.5 8.8 8.2 7.8 6.3 7.8C3.9 7.8 2 9.7 2 12C2 14.3 3.9 16.2 6.3 16.2C8.2 16.2 9.5 15.2 12 12C14.5 8.8 15.8 7.8 17.7 7.8C20.1 7.8 22 9.7 22 12C22 14.3 20.1 16.2 17.7 16.2C15.8 16.2 14.5 15.2 12 12Z"/></svg><h3>Бесконечный режим</h3><p>Кроссворды, которые никогда не заканчиваются.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="15" r="5.8"/><circle cx="16.3" cy="15.8" r="4.7"/><circle cx="14" cy="6.4" r="4.2"/><path d="M7 9.3C9 9 10 7 10 6L17.8 6C17.8 9 17.4 10.6 19 12L15 20C12 18 10 20.8 7 20Z"/></svg><h3>Расцвет</h3><p>Гонка со временем. После каждого этапа сетка растёт или меняет форму, а в конце видно, какие слова вы пропустили.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="10" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="17" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="10" width="5.5" height="5.5" rx="1.4"/></svg><h3>Своя сетка</h3><p>Нарисуйте форму кроссворда и поделитесь им с помощью короткого кода.</p></li>
+      </ul>
+      <fieldset>
+        <legend>Сложность</legend>
+        <label><input type="radio" name="tier" id="tier0">Лёгкий</label>
+        <label><input type="radio" name="tier" id="tier1" checked>Средний</label>
+        <label><input type="radio" name="tier" id="tier2">Сложный</label>
+        <label><input type="radio" name="tier" id="tier3">Эксперт</label>
+      </fieldset>
+      <p class="note">Один ползунок на главном экране задаёт сложность для ежедневного кроссворда, бесконечного режима и «Расцвета». Нажмите на найденное слово, чтобы увидеть его значение. Играть можно на русском и английском, соединять буквы одним движением или по очереди, есть светлая и тёмная темы.</p>
+    </section>
+    <section aria-labelledby="shots">
+      <h2 id="shots">Скриншоты</h2>
+      <div class="strip" tabindex="0" role="region" aria-labelledby="shots">
+        <picture><source srcset="/wordwisp/assets/img/ru-01-home.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-01-home.jpg" width="540" height="960" alt="Главный экран"></picture>
+        <picture><source srcset="/wordwisp/assets/img/ru-02-puzzle.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-02-puzzle.jpg" width="540" height="960" alt="Кроссворд"></picture>
+        <picture><source srcset="/wordwisp/assets/img/ru-03-bloom.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-03-bloom.jpg" width="540" height="960" alt="Поле режима «Расцвет»"></picture>
+        <picture><source srcset="/wordwisp/assets/img/ru-04-bloom-result.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-04-bloom-result.jpg" width="540" height="960" alt="Итог режима «Расцвет»"></picture>
+        <picture><source srcset="/wordwisp/assets/img/ru-05-custom-grid.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-05-custom-grid.jpg" width="540" height="960" alt="Редактор своей сетки"></picture>
+        <picture><source srcset="/wordwisp/assets/img/ru-06-result.webp" type="image/webp"><img src="/wordwisp/assets/img/ru-06-result.jpg" width="540" height="960" alt="Итог кроссворда"></picture>
+      </div>
+    </section>
+    <section aria-labelledby="facts">
+      <h2 id="facts">Коротко</h2>
+      <ul class="tiles">
+        <li class="tile"><h3>Офлайн</h3><p>Работает полностью без интернета.</p></li>
+        <li class="tile"><h3>Без рекламы</h3><p>Без отслеживания и покупок.</p></li>
+        <li class="tile"><h3>Без регистрации</h3><p>Аккаунт не нужен.</p></li>
+        <li class="tile"><h3>GPL-3.0</h3><p>Бесплатная, с открытым исходным кодом.</p></li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/AntonMiklushov/wordwisp">Исходный код</a>
+    <a href="https://github.com/AntonMiklushov/wordwisp/issues">Сообщить о проблеме</a>
+    <a href="/ru/wordwisp/privacy/">Конфиденциальность</a>
+    <a href="/">miklushov.com</a>
+  </footer>
+</body>
+</html>
