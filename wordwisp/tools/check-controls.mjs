@@ -11,14 +11,20 @@ export async function checkControls(page) {
     const rail = document.querySelector('.rail');
     const rect = rail.getBoundingClientRect();
     const bad = [];
+    const palette = new MutationObserver(()=>{});
+    palette.observe(document.documentElement, {attributes:true,attributeFilter:['style']});
     for (let step = 0; step <= 300; step++) {
       input.value = step / 100;
       input.dispatchEvent(new Event('input'));
       const box = rail.getBBox();
+      const expected = 28 + (rect.width-56)*step/300;
+      if (Math.abs(+rail.querySelector('.knob').getAttribute('cx')-expected) > .1) bad.push('thumb position');
       if (box.x < 0 || box.y < 0 || box.x + box.width > rect.width ||
           box.y + box.height > rect.height || rail.innerHTML.includes('NaN')) bad.push(step);
       if (step === 0 && rail.querySelector('.join').getAttribute('d')) bad.push('left bridge');
     }
+    if (palette.takeRecords().length > 4) bad.push('page repainted between stops');
+    palette.disconnect();
     input.dispatchEvent(new Event('change'));
     return bad;
   });
@@ -91,6 +97,21 @@ export async function checkControls(page) {
     await page.click('[data-preview=' + mode + ']');
     await page.waitForSelector('#preview[open]');
     assert.equal(await page.locator('#daily[open], #viewer[open]').count(), 0);
+    if (mode === 'daily') {
+      const seek = page.locator('.playback input');
+      const box = await seek.boundingBox();
+      await page.click('.playback .rewind');
+      await page.mouse.move(box.x + box.width*.25, box.y + box.height/2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width*.65, box.y + box.height/2, {steps:6});
+      const held = await seek.inputValue();
+      assert.ok(+held > .55 && +held < .75);
+      await page.waitForTimeout(180);
+      assert.equal(await seek.inputValue(), held);
+      await page.mouse.up();
+      await page.waitForFunction(v => document.querySelector('.playback input').valueAsNumber > v, +held);
+      await page.click('.playback .toggle');
+    }
     for (let i=0; i<4; i++) {
       await page.click('.preview-tiers [data-tier="' + i + '"]');
       const scores = await page.locator('.playback input').evaluate(seek => {

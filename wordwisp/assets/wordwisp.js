@@ -147,70 +147,95 @@
     const stops=all('.stop',svg), thumb=all('.knob,.core',svg);
     // Match the native range's 56px hit target. Both ends of the painted knob
     // stay a full pixel inside this viewport, including during spring overshoot.
-    let width=svg.getBoundingClientRect().width, value=0;
+    let step, value=0;
     function draw(v) {
       value=v;
-      if(width<56) return;
-      const step=(width-56)/3, x=28+step*v;
-      base.setAttribute('width',width-2);
+      if(step<=0) return;
+      const x=28+step*v;
+      const i=Math.min(2,Math.floor(v));
+      svg.style.setProperty('--h',hues[i]+(hues[i+1]-hues[i])*(v-i));
       fill.setAttribute('width',Math.max(30,x-1));
       join.setAttribute('d',sliderBridge(x));
-      stops.forEach((dot,i)=>{
-        dot.setAttribute('cx',28+i*step);
-        dot.classList.toggle('past',i<v);
-      });
+      stops.forEach((dot,i)=>dot.classList.toggle('past',i<v));
       thumb.forEach(circle=>circle.setAttribute('cx',x));
     }
-    const size=new ResizeObserver(([entry])=>{
-      width=entry.contentRect.width;
+    function resize(width) {
+      step=(width-56)/3;
+      if(step<=0) return;
+      base.setAttribute('width',width-2);
+      stops.forEach((dot,i)=>dot.setAttribute('cx',28+i*step));
       draw(value);
-    });
+    }
+    resize(svg.getBoundingClientRect().width);
+    const size=new ResizeObserver(([entry])=>resize(entry.contentRect.width));
     size.observe(svg);
     mounted.signal.addEventListener('abort',()=>size.disconnect());
     return draw;
   }
   function themeSlider() {
     const input=$('#tier'), stops=all('.stops button'), wrap=$('.difficulty');
-    const draw=wrap && sliderGraphic(wrap);
-    let pos=clamp(Number(read('colour')??1),0,3), stop=Math.round(pos), frame;
+    let pos=clamp(Math.round(Number(read('colour')??1)),0,3), stop, frame;
+    if(!input) { root.style.setProperty('--h',hues[pos]); return; }
+    const draw=sliderGraphic(wrap), label=$('output',wrap);
     function paint(value) {
-      pos=value;
-      const v=clamp(value,0,3), i=Math.min(2,Math.floor(v));
-      root.style.setProperty('--h',hues[i]+(hues[i+1]-hues[i])*(v-i));
-      if(!input) return;
-      draw(v);
-      input.value=v;
-      const next=Math.round(v);
-      if(next!==stop) beat('select',next);
+      pos=clamp(value,0,3);
+      draw(pos);
+      // The rail interpolates continuously. Only a new tier needs a page-wide
+      // palette, an announcement and a sound.
+      const next=Math.round(pos);
+      if(next===stop) return;
+      if(stop!=null) beat('select',next);
       stop=next;
+      root.style.setProperty('--h',hues[stop]);
       stops.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===stop));
-      $('output',wrap).textContent=stops[stop].textContent;
-      input.setAttribute('aria-valuetext',stops[stop].textContent);
+      label.textContent=stops[stop].textContent;
+      input.setAttribute('aria-valuetext',label.textContent);
     }
     function settle(next) {
       cancelAnimationFrame(frame);
+      frame=null;
       const start=performance.now(), from=pos;
       save('colour',next);
+      input.value=next;
+      if(motion.matches || from===next) { paint(next); return; }
+      // Damping ratio .62, stiffness 420, as in DifficultySlider.kt.
+      const k=Math.sqrt(420), w=k*Math.sqrt(1-.62**2);
       function spring(now) {
-        const sec=(now-start)/1000;
-        if(!wrap.isConnected) return;
-        if(sec>.5 || motion.matches || from===next) { paint(next); return; }
-        // Damping ratio .62, stiffness 420, as in DifficultySlider.kt.
-        const k=Math.sqrt(420), w=k*Math.sqrt(1-.62**2);
-        paint(next+(from-next)*Math.exp(-.62*k*sec)*(Math.cos(w*sec)+.62*k/w*Math.sin(w*sec)));
+        const sec=Math.max(0,now-start)/1000;
+        const amplitude=(from-next)*Math.exp(-.62*k*sec);
+        if(Math.abs(amplitude)<.001) { frame=null;paint(next);return; }
+        paint(next+amplitude*(Math.cos(w*sec)+.62*k/w*Math.sin(w*sec)));
         frame=requestAnimationFrame(spring);
       }
       frame=requestAnimationFrame(spring);
     }
+    input.value=pos;
     paint(pos);
-    if(!input) return;
-    input.oninput=()=>{ cancelAnimationFrame(frame); paint(+input.value); };
-    input.onchange=()=>settle(Math.round(pos));
+    // A second drag can catch the spring before it reaches its stop.
+    // Align the native hit target once, then let the range own the drag.
+    input.onpointerdown=e=>{
+      if(frame==null || e.button!==0) return;
+      cancelAnimationFrame(frame);
+      frame=null;
+      input.value=pos;
+      input.setPointerCapture(e.pointerId);
+    };
+    input.onlostpointercapture=()=>{
+      if(frame==null && !Number.isInteger(pos)) settle(Math.round(pos));
+    };
+    input.oninput=()=>{
+      cancelAnimationFrame(frame);
+      frame=null;
+      paint(input.valueAsNumber);
+    };
+    input.onchange=()=>settle(Math.round(input.valueAsNumber));
     input.onkeydown=e=>{
-      const next={ArrowLeft:stop-1,ArrowDown:stop-1,ArrowRight:stop+1,ArrowUp:stop+1,Home:0,End:3}[e.key];
+      const current=Math.round(input.valueAsNumber);
+      const next={ArrowLeft:current-1,ArrowDown:current-1,ArrowRight:current+1,ArrowUp:current+1,Home:0,End:3}[e.key];
       if(next!==undefined){e.preventDefault();settle(clamp(next,0,3));}
     };
     stops.forEach((b,i)=>b.onclick=()=>settle(i));
+    mounted.signal.addEventListener('abort',()=>cancelAnimationFrame(frame));
   }
   // Draw a trace continuously from disc to disc. Used for the hero and navigation.
   function trace(svg,getPoints,order,duration,progress,scale=1) {

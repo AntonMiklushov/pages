@@ -91,7 +91,8 @@ WW.preview=(()=>{
     const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
     stage.append(canvas);
     let movie,mode,tier,frame,clock=0,playing=false,stamp,lastBeat;
-    let grid,wheel,colors;
+    let grid,wheel,colors,width,height,scrubId=null;
+    const setText=(el,value)=>{ if(el.textContent!==value) el.textContent=value; };
     const dimensions=el=>({x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth,h:el.offsetHeight});
     function measure() {
       if(!dialog.open || !movie) return;
@@ -99,8 +100,10 @@ WW.preview=(()=>{
       wheel=dimensions($('.scene-play',stage));
       wheel.size=Math.min(wheel.w,wheel.h,410);
       const ratio=Math.min(3,devicePixelRatio||1);
-      canvas.width=Math.round(stage.clientWidth*ratio);
-      canvas.height=Math.round(stage.clientHeight*ratio);
+      width=stage.clientWidth;
+      height=stage.clientHeight;
+      canvas.width=Math.round(width*ratio);
+      canvas.height=Math.round(height*ratio);
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.textAlign='center';
       ctx.lineJoin='round';
@@ -156,7 +159,7 @@ WW.preview=(()=>{
       if(draw) {
         // Make room for the wheel as the sketch becomes a playable shape.
         const offset=1-smooth((ms-draw+190)/480);
-        ctx.translate((stage.clientWidth/2-grid.x)*offset,(stage.clientHeight/2-grid.y)*offset);
+        ctx.translate((width/2-grid.x)*offset,(height/2-grid.y)*offset);
       }
       ctx.save();
       if(drawing && side>=3) {
@@ -189,7 +192,7 @@ WW.preview=(()=>{
       const exit=mode==='endless'?smooth((ms+scene.start-scene.end+410)/410):0;
       const u=wheel.size/300;
       ctx.save();
-      ctx.translate(wheel.x,wheel.y+(1-enter+exit)*(stage.clientHeight-wheel.y+wheel.size/2));
+      ctx.translate(wheel.x,wheel.y+(1-enter+exit)*(height-wheel.y+wheel.size/2));
       ctx.scale(u,u);ctx.translate(-150,-150);
       disc(150,150,146,colors.surface);
       let active=[],text='';
@@ -211,8 +214,11 @@ WW.preview=(()=>{
         if(sound && key!==lastBeat) beat(ms>=move.end?'grid':'select',i);
         lastBeat=key;
       }
-      label.textContent=text;
-      label.style.opacity=move?1-smooth((ms-move.end-90)/220):0;
+      if(ms>=scene.finish) {
+        text=mode==='endless'?t('Дальше!','Next!'):mode==='bloom'?t('Расцвет!','Bloom!'):t('Готово!','Solved!');
+      }
+      setText(label,text);
+      label.style.opacity=move?1-smooth((ms-move.end-90)/220):text?1:0;
       slots.forEach((c,i)=>{
         const from=scene.from[i], f=ease(ms/615);
         const p=from?between(from,points[i],f):points[i];
@@ -225,7 +231,7 @@ WW.preview=(()=>{
       if(!grid || !movie || !wheel.size || !canvas.width || !canvas.height) return;
       const scene=movie.scenes.find(s=>clock<s.end) || movie.scenes.at(-1);
       // Scrubbing to either edge should show the board, never a blank fade.
-      const pose=playing?clock:clamp(clock,scene.start+420,scene.end-420);
+      const pose=playing && scrubId===null?clock:clamp(clock,scene.start+420,scene.end-420);
       const ms=pose-scene.start, remaining=scene.end-pose;
       const move=scene.moves.find(m=>ms>=m.start && ms<m.end+320);
       ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -245,42 +251,40 @@ WW.preview=(()=>{
       ctx.restore();
       const solved=scene.words.filter(w=>w.letters.every(l=>l.cell.at<=ms)).length;
       const completed=solved===scene.words.length;
-      count.textContent=solved+' / '+scene.words.length;
+      let scoreText=solved+' / '+scene.words.length;
       if(mode==='bloom') {
         const scored=scene.moves.filter(m=>ms>=m.end+flight);
         const score=scene.baseScore+scored.reduce((sum,m)=>sum+m.points,0);
         const since=ms-(scored.at(-1)?.end??-1000)-flight;
         const gain=scored.length?1-ease(since/320):0;
-        count.textContent=Math.round(score-(scored.at(-1)?.points||0)*gain)+' '+t('очк.','pts');
-        name.textContent=t('Этап ','Stage ')+(scene.index+1);
+        scoreText=Math.round(score-(scored.at(-1)?.points||0)*gain)+' '+t('очк.','pts');
+        setText(name,t('Этап ','Stage ')+(scene.index+1));
         const health=(scene.index||scored.length?1:.5)-since/300000*(1+2.5*Math.log(scene.index+1))*[.7,1,1.25,1.5][tier];
         life.style.transform='scaleX('+clamp(health-.35*gain)+')';
       } else if(mode==='endless') {
-        name.textContent=t('Уровень ','Level ')+(scene.index+1);
+        setText(name,t('Уровень ','Level ')+(scene.index+1));
       } else if(mode==='daily') {
-        name.textContent=completed?t('Дейлик пройден','Daily complete'):t('Подсказки · ','Hints · ')+(ms<scene.hint.hintAt?1:0);
+        setText(name,completed?t('Дейлик пройден','Daily complete'):t('Подсказки · ','Hints · ')+(ms<scene.hint.hintAt?1:0));
       } else {
-        name.textContent=ms<scene.draw?t('Рисуем сетку','Drawing the grid'):completed?t('Сетка решена','Grid solved'):t('Ищем слова','Finding words');
+        setText(name,ms<scene.draw?t('Рисуем сетку','Drawing the grid'):completed?t('Сетка решена','Grid solved'):t('Ищем слова','Finding words'));
       }
-      if(ms>=scene.finish) {
-        label.style.opacity=1;
-        label.textContent=mode==='endless'?t('Дальше!','Next!'):mode==='bloom'?t('Расцвет!','Bloom!'):t('Готово!','Solved!');
-      }
-      seek.value=clock/movie.duration;
+      setText(count,scoreText);
+      if(scrubId===null) seek.value=clock/movie.duration;
       seek.style.setProperty('--played',(100*clock/movie.duration)+'%');
     }
     function frameAt(now) {
-      if(!playing || !dialog.open || document.hidden) return;
+      if(!playing || scrubId!==null || !dialog.open || document.hidden) return;
       if(stamp!=null) clock=(clock+now-stamp)%movie.duration;
       stamp=now;render(true);
       frame=requestAnimationFrame(frameAt);
     }
     function sync() {
       cancelAnimationFrame(frame);
+      frame=null;
       stamp=null;
       toggle.setAttribute('aria-label',playing?t('Пауза','Pause'):t('Продолжить','Resume'));
       toggle.classList.toggle('running',playing);
-      if(playing && dialog.open && !document.hidden) frame=requestAnimationFrame(frameAt);
+      if(playing && scrubId===null && dialog.open && !document.hidden) frame=requestAnimationFrame(frameAt);
     }
     function select(i) {
       tier=i;
@@ -300,13 +304,34 @@ WW.preview=(()=>{
     };
     all('button',tiers).forEach((el,i)=>el.onclick=()=>{if(i!==tier) select(i);});
     toggle.onclick=()=>{ playing=!playing;render(false);sync(); };
-    seek.oninput=()=>{ clock=Number(seek.value)*movie.duration;stamp=null;render(false); };
+    // Give the native range exclusive control until the finger lifts. Keep
+    // the pre-drag play/pause state and draw only the latest requested pose.
+    seek.onpointerdown=e=>{
+      if(scrubId!==null || e.button!==0) return;
+      scrubId=e.pointerId;
+      seek.setPointerCapture(scrubId);
+      cancelAnimationFrame(frame);
+      frame=null;
+      stamp=null;
+    };
+    seek.oninput=()=>{
+      clock=seek.valueAsNumber*movie.duration;
+      stamp=null;
+      if(scrubId===null) { render(false); return; }
+      frame??=requestAnimationFrame(()=>{frame=null;render(false);});
+    };
+    seek.onpointerup=seek.onpointercancel=seek.onlostpointercapture=e=>{
+      if(e.pointerId!==scrubId) return;
+      if(frame!=null) render(false);
+      scrubId=null;
+      sync();
+    };
     $('.rewind',controls).onclick=()=>{ clock=0;playing=true;sync(); };
     dialog.onkeydown=e=>{
       if(e.code==='Space' && !e.target.closest('button,input')) {e.preventDefault();toggle.click();}
     };
     document.addEventListener('visibilitychange',sync,{signal});
-    const stop=()=>{playing=false;cancelAnimationFrame(frame);movie=null;};
+    const stop=()=>{playing=false;scrubId=null;cancelAnimationFrame(frame);movie=null;};
     dialog.onclose=stop;
     signal.addEventListener('abort',()=>{stop();observer.disconnect();});
   }
