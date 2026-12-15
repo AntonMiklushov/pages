@@ -76,9 +76,9 @@ const WW = (() => {
   }
 
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
-  function circle(n, radius=96) {
+  function circle(n, radius=96, turn=0) {
     return Array.from({length:n}, (_,i) => {
-      const angle = 2*Math.PI*i/n;
+      const angle = 2*Math.PI*(turn+i/n);
       return {x:150+radius*Math.sin(angle), y:150-radius*Math.cos(angle)};
     });
   }
@@ -122,6 +122,7 @@ const WW = (() => {
       this.svg.setAttribute('viewBox','0 0 300 300');
       this.taken=[];
       this.radius=96;
+      this.turn=0;
       this.size=new ResizeObserver(([entry])=>{
         const side=entry.contentRect.width;
         if(!side) return;
@@ -129,7 +130,7 @@ const WW = (() => {
         const radius=Math.min(side/2-24,Math.max(side*.32,clearance))*300/side;
         if(Math.abs(this.radius-radius)<.01) return;
         this.radius=radius;
-        this.points=circle(this.nodes.length,radius);
+        this.points=circle(this.nodes.length,radius,this.turn);
         this.nodes.forEach((node,i)=>this.position(node,i));
         if(this.preview) this.preview(); else this.draw(this.tip);
       });
@@ -146,11 +147,12 @@ const WW = (() => {
       el.onpointercancel = () => this.reset();
       el.oncontextmenu = e => e.preventDefault();
     }
-    set(word) {
+    set(word,turn=0) {
       this.shuffling=null;
       this.reset();
       this.letters = [...word.toUpperCase()];
-      this.points = circle(this.letters.length,this.radius);
+      this.turn=turn;
+      this.points = circle(this.letters.length,this.radius,turn);
       this.nodes.forEach(n=>n.remove());
       this.nodes = this.letters.map((letter,i)=>{
         const node = document.createElement('button');
@@ -193,7 +195,7 @@ const WW = (() => {
         const frames=Array.from({length:31},(_,k)=>{
           // Slot travel follows the shortest angular route with the wheel spring.
           const time=k/60, f=k===30?1:1-Math.exp(-12*time)*(Math.cos(9*time)+4/3*Math.sin(9*time));
-          const angle=2*Math.PI*(start+arc*f);
+          const angle=2*Math.PI*(this.turn+start+arc*f);
           return {left:50+this.radius/3*Math.sin(angle)+'%',top:50-this.radius/3*Math.cos(angle)+'%'};
         });
         this.shuffling=node.animate(frames,{duration:500});

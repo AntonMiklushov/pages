@@ -15,7 +15,7 @@
     const gap=(a,b)=>Math.min(Math.abs(a-b),count-Math.abs(a-b));
     const valid=(a,b)=>{
       const step=gap(a,b);
-      if(demo && step===count/2) return false;
+      if(demo && step===Math.floor(count/2)) return false;
       if(step===1) return true;
       const clearance=2*96*Math.sin(Math.PI/count)*Math.sin(Math.PI*(step-1)/count);
       return clearance>35*Math.min(1,9/count);
@@ -34,7 +34,7 @@
         const cross=valid(last,opposite) && Math.random()<(run? .62:.16);
         const next=cross?opposite:adjacent;
         if(next===a) left=a; else right=b;
-        if(gap(last,next)>1 && !(demo && path.length===count-1)) {
+        if(gap(last,next)>1 && (!demo || path.length<5)) {
           diagonals++;
           run=0;
         } else run++;
@@ -51,6 +51,28 @@
     best??=Array.from({length:count},(_,i)=>i);
     previousRoute=best.join();
     return best;
+  }
+
+  // Keep the letters upright while moving their actual centres around the rim.
+  // Choose a different start and a visibly different angle even after a reload.
+  const layouts=new Map();
+  function layout(count, demo=false) {
+    const key=demo?'sample':'navigation';
+    let previous=layouts.get(key);
+    try { previous??=JSON.parse(sessionStorage.getItem('ww.'+key)); } catch {}
+    const order=route(count,demo);
+    const turn=previous ? ((previous.turn*count+.32+.36*Math.random())%1)/count : Math.random()/count;
+    if(previous) {
+      const first=turn+order[0]/count;
+      if(Math.cos(2*Math.PI*(first-previous.first))>.45) {
+        const shift=Math.floor(count/2);
+        for(let i=0;i<order.length;i++) order[i]=(order[i]+shift)%count;
+      }
+    }
+    const last={turn,first:turn+order[0]/count,count};
+    layouts.set(key,last);
+    try { sessionStorage.setItem('ww.'+key,JSON.stringify(last)); } catch {}
+    return {turn,order};
   }
 
   let patterns=[];
@@ -96,15 +118,67 @@
   window.addEventListener('scroll',()=>{
     scrollFrame??=requestAnimationFrame(()=>{scrollFrame=null;scroll();});
   },{passive:true});
+  // DifficultySlider.kt. Form a tangent bridge between the fill and thumb.
+  // At the left stop the thumb contains the end of the fill, so there is no bridge.
+  function sliderBridge(x) {
+    const rail=15, knob=27, c=Math.max(16,x-30), d=x-c;
+    if(d<=knob-rail) return '';
+    const q=Math.PI/2, spread=Math.acos((rail-knob)/d);
+    const angle=(a,b)=>Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1));
+    const a=Math.max(q,(angle(rail,knob)+spread)/2);
+    const b=(Math.PI-angle(knob,rail)+spread)/2;
+    const point=(x,y,r,t)=>[x+r*Math.cos(t),y+r*Math.sin(t)];
+    const p=point(c,0,rail,a), r=point(x,0,knob,b);
+    const scale=Math.min(1.2,Math.hypot(p[0]-r[0],p[1]-r[1])/(rail+knob))*Math.min(1,2*d/(rail+knob));
+    const h=point(...p,rail*scale,a-q), k=point(...r,knob*scale,b+q);
+    const side=([x,y],sign)=>x+','+(28+sign*y);
+    return `M${side(p,1)} C${side(h,1)} ${side(k,1)} ${side(r,1)} L${side(r,-1)} C${side(k,-1)} ${side(h,-1)} ${side(p,-1)}Z`;
+  }
+  function sliderGraphic(wrap) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','rail');
+    svg.setAttribute('aria-hidden','true');
+    svg.innerHTML='<rect class="base" x="1" y="13" height="30" rx="15"/>'+
+      '<rect class="fill" x="1" y="13" height="30" rx="15"/><path class="join"/>'+
+      '<circle class="stop" cy="28" r="4"/>'.repeat(4)+
+      '<circle class="knob" cy="28" r="27"/><circle class="core" cy="28" r="12"/>';
+    $('.rail',wrap).replaceWith(svg);
+    const base=$('.base',svg), fill=$('.fill',svg), join=$('.join',svg);
+    const stops=all('.stop',svg), thumb=all('.knob,.core',svg);
+    // Match the native range's 56px hit target. Both ends of the painted knob
+    // stay a full pixel inside this viewport, including during spring overshoot.
+    let width=svg.getBoundingClientRect().width, value=0;
+    function draw(v) {
+      value=v;
+      if(width<56) return;
+      const step=(width-56)/3, x=28+step*v;
+      base.setAttribute('width',width-2);
+      fill.setAttribute('width',Math.max(30,x-1));
+      join.setAttribute('d',sliderBridge(x));
+      stops.forEach((dot,i)=>{
+        dot.setAttribute('cx',28+i*step);
+        dot.classList.toggle('past',i<v);
+      });
+      thumb.forEach(circle=>circle.setAttribute('cx',x));
+    }
+    const size=new ResizeObserver(([entry])=>{
+      width=entry.contentRect.width;
+      draw(value);
+    });
+    size.observe(svg);
+    mounted.signal.addEventListener('abort',()=>size.disconnect());
+    return draw;
+  }
   function themeSlider() {
     const input=$('#tier'), stops=all('.stops button'), wrap=$('.difficulty');
+    const draw=wrap && sliderGraphic(wrap);
     let pos=clamp(Number(read('colour')??1),0,3), stop=Math.round(pos), frame;
     function paint(value) {
       pos=value;
       const v=clamp(value,0,3), i=Math.min(2,Math.floor(v));
       root.style.setProperty('--h',hues[i]+(hues[i+1]-hues[i])*(v-i));
       if(!input) return;
-      wrap.style.setProperty('--pos',v/3);
+      draw(v);
       input.value=v;
       const next=Math.round(v);
       if(next!==stop) beat('select',next);
@@ -192,16 +266,22 @@
       });
     }
     function render() {
-      const word=words[index], order=route(6,true).slice(0,word.length);
-      const letters=Array(6).fill(t('КЛТИ','STAS')[index]);
-      order.forEach((slot,i)=>letters[slot]=word[i]);
-      hero.set(letters.join(''));
+      const word=words[index];
+      const last=layouts.get('sample');
+      const count=last ? (last.count===6?7:6) : 6+Math.floor(Math.random()*2);
+      const {turn,order}=layout(count,true);
+      const spare=[...t('КЛТИДУЗМ','STANERYK')].filter(c=>!word.includes(c));
+      const letters=Array(count);
+      order.forEach((slot,i)=>{
+        letters[slot]=word[i]??spare.splice(Math.floor(Math.random()*spare.length),1)[0];
+      });
+      hero.set(letters.join(''),turn);
       clearTimeout(timer);
       answer.replaceChildren(...[...word].map(c=>{
         const tile=document.createElement('span');tile.textContent=c;return tile;
       }));
       prompt.textContent=initial;
-      guide(order);
+      guide(order.slice(0,word.length));
     }
     function change(value) {
       stopTrace?.();
@@ -358,8 +438,8 @@
       layer.showPopover?.();
       const ring=$('.ring',layer), label=$('.trail-title',layer);
       const letters=[...word.toUpperCase()].filter(c=>c!==' ');
-      const points=circle(letters.length,letters.length>9?110:96);
-      const order=route(letters.length);
+      const {turn,order}=layout(letters.length);
+      const points=circle(letters.length,letters.length>9?110:96,turn);
       order.forEach((slot,i)=>{
         const el=document.createElement('span');
         el.textContent=letters[i];

@@ -17,11 +17,11 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://miklushov.com/wordwisp/assets/img/en-feature.jpg">
   <link rel="icon" href="/wordwisp/assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=ink1">
-  <script defer src="/wordwisp/assets/ink.js?v=ink1"></script>
-  <script defer src="/wordwisp/assets/wheel.js?v=ink1"></script>
-  <script defer src="/wordwisp/assets/wordwisp.js?v=ink1"></script>
-  <script defer src="/wordwisp/assets/daily.js?v=ink1"></script>
+  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=wheel2">
+  <script defer src="/wordwisp/assets/ink.js?v=wheel2"></script>
+  <script defer src="/wordwisp/assets/wheel.js?v=wheel2"></script>
+  <script defer src="/wordwisp/assets/wordwisp.js?v=wheel2"></script>
+  <script defer src="/wordwisp/assets/daily.js?v=wheel2"></script>
 </head>
 <body class="landing">
   <a class="skip" href="#main">Skip to content</a>
@@ -50,7 +50,7 @@
         <div class="difficulty" title="Changes the page colours" role="group" aria-label="Difficulty">
           <div class="level-cap"><span>Difficulty</span><output for="tier">Medium</output></div>
           <div class="track">
-            <div class="rail"><i></i><i></i><i></i><i></i><b></b></div>
+            <svg class="rail" aria-hidden="true"></svg>
             <input id="tier" type="range" min="0" max="3" value="1" step="0.01" aria-label="Page colour by difficulty" aria-valuetext="Medium">
           </div>
           <div class="stops"><button type="button" data-tier="0" aria-pressed="false">Easy</button><button type="button" data-tier="1" aria-pressed="true">Medium</button><button type="button" data-tier="2" aria-pressed="false">Hard</button><button type="button" data-tier="3" aria-pressed="false">Expert</button></div>
