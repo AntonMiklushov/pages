@@ -82,59 +82,58 @@ const WW = (() => {
       return {x:150+radius*Math.sin(angle), y:150-radius*Math.cos(angle)};
     });
   }
-  // Each half of a strand is tangent to its disc, then flattens at the waist.
-  function strand(from, a, to, b, scale, stretch) {
-    const d = distance(from,to);
-    if (d <= Math.abs(a-b) || !scale) return '';
-    const narrow = scale*(.62-.345*clamp(stretch));
-    const flare = Math.max(a===b && d>a+b ? .04 : 0, clamp(((d-a-b)/scale-1.9)/.65));
-    const tangent = (a-b)/d, common = tangent*(.96+.04*Math.abs(tangent));
-    const ca = common+(Math.min(.30,.85*(1-narrow/a))-common)*flare;
-    const cb = -common+(Math.min(.30,.85*(1-narrow/b))+common)*flare;
-    const sa = Math.sqrt(1-ca*ca), sb = Math.sqrt(1-cb*cb);
-    const left = a*ca, right = d-b*cb, span = right-left;
-    if (span<=.001*Math.max(a,b)) return '';
-    const mid = clamp((d+a-b)/2,left+.3*span,right-.3*span);
-    const ya = a*sa, yb = b*sb, slope = (yb-ya)/span;
-    const shoulder = ya+slope*(mid-left);
-    const neck = shoulder+(narrow-shoulder)*flare;
-    function half(x,y,rimSlope) {
-      let handle = (mid-x)/3, back = handle, rim = y+(neck-y)/3, flat = neck+(y-neck)/3;
-      if (flare) {
-        handle = (mid-x)*.34;
-        back = handle*1.4;
-        const drop = -handle*rimSlope;
-        if(flare===1 && drop>0) handle *= Math.min(1,.75*(y-neck)/drop);
-        rim = y+handle*rimSlope;
-        flat = clamp(neck-back*slope*(1-flare),Math.min(neck,rim),Math.max(neck,rim));
-      }
-      return [[x,y],[x+handle,rim],[mid-back,flat],[mid,neck]];
-    }
-    const l=half(left,ya,-ca/sa), r=half(right,yb,cb/sb);
-    const path = (pts,sign) => pts.map(([x,y])=>x+','+y*sign).join(' ');
-    const angle = Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI;
-    return `<path transform="translate(${from.x} ${from.y}) rotate(${angle})" d="M${path([l[0]],1)} C${path(l.slice(1),1)} C${path(r.slice(0,3).reverse(),1)} L${path([r[0]],-1)} C${path(r.slice(1),-1)} C${path(l.slice(0,3).reverse(),-1)}Z"/>`;
-  }
-  function goo(points, slots, tip = null, scale = 1) {
-    if (!slots.length) return '';
-    const spacing = distance(points[0], points[1]);
-    const chain = slots.map(i=>points[i]);
-    if (tip) chain.push(tip);
-    const cap = 20.4*scale;
-    let last, r, svg = '';
-    chain.forEach((p,i)=>{
-      const radius = !i ? 31.875*scale : p===tip ? cap : 25.5*scale;
-      if (last) svg += strand(last,r,p,radius,cap,(distance(last,p)-spacing)/Math.max(1,192-spacing));
-      svg += `<circle cx="${p.x}" cy="${p.y}" r="${radius}"/>`;
-      last=p; r=radius;
+  // Wheel.kt builds the complete outline, including the interior of each join.
+  function goo(points, slots, tip=null, scale=1, reach=1, growth=null, geometry=points) {
+    if (!slots.length || reach<=0) return '';
+    const data=new Float32Array(3*(slots.length+(tip?1:0)));
+    slots.forEach((slot,i)=>{
+      const p=points[slot];
+      data[3*i]=p.x; data[3*i+1]=p.y; data[3*i+2]=growth?.[i]??1;
     });
-    return svg;
+    if(tip) data.set([tip.x,tip.y,-(tip.growth??1)],3*slots.length);
+    const diameter=2*distance(geometry[0],{x:150,y:150});
+    return ink.drawTrail(data,distance(geometry[0],geometry[1]),diameter,scale,reach);
   }
+
+  function paintGoo(svg, ...args) {
+    if(!svg.firstElementChild) svg.append(document.createElementNS('http://www.w3.org/2000/svg','path'));
+    svg.firstElementChild.setAttribute('d',goo(...args));
+  }
+  // Spring(.8, 205) from Wheel.kt. The links contract toward the first letter.
+  function release(svg,points,slots,tip) {
+    if(!slots.length || motion.matches || !svg.isConnected) return;
+    const trail=svg.cloneNode(true), start=performance.now();
+    trail.classList.add('release');
+    svg.after(trail);
+    function retract(now) {
+      const t=(now-start)*Math.sqrt(205)/1000;
+      const reach=Math.exp(-.8*t)*(Math.cos(.6*t)+4/3*Math.sin(.6*t));
+      if(reach<.015 || !trail.isConnected) { trail.remove(); return; }
+      paintGoo(trail,points,slots,tip,1,reach);
+      requestAnimationFrame(retract);
+    }
+    requestAnimationFrame(retract);
+  }
+
   class Wheel {
     constructor(el, change, submit) {
       this.el=el; this.change=change; this.submit=submit;
       this.svg=$('svg.liquid',el);
       this.svg.setAttribute('viewBox','0 0 300 300');
+      this.taken=[];
+      this.radius=96;
+      this.size=new ResizeObserver(([entry])=>{
+        const side=entry.contentRect.width;
+        if(!side) return;
+        const clearance=(48+(side<230?48:52))*Math.SQRT1_2+2;
+        const radius=Math.min(side/2-24,Math.max(side*.32,clearance))*300/side;
+        if(Math.abs(this.radius-radius)<.01) return;
+        this.radius=radius;
+        this.points=circle(this.nodes.length,radius);
+        this.nodes.forEach((node,i)=>this.position(node,i));
+        if(this.preview) this.preview(); else this.draw(this.tip);
+      });
+      this.size.observe(el);
       this.slots=[];
       this.letters=[];
       this.nodes=[];
@@ -151,7 +150,7 @@ const WW = (() => {
       this.shuffling=null;
       this.reset();
       this.letters = [...word.toUpperCase()];
-      this.points = circle(this.letters.length);
+      this.points = circle(this.letters.length,this.radius);
       this.nodes.forEach(n=>n.remove());
       this.nodes = this.letters.map((letter,i)=>{
         const node = document.createElement('button');
@@ -195,7 +194,7 @@ const WW = (() => {
           // Slot travel follows the shortest angular route with the wheel spring.
           const time=k/60, f=k===30?1:1-Math.exp(-12*time)*(Math.cos(9*time)+4/3*Math.sin(9*time));
           const angle=2*Math.PI*(start+arc*f);
-          return {left:50+32*Math.sin(angle)+'%',top:50-32*Math.cos(angle)+'%'};
+          return {left:50+this.radius/3*Math.sin(angle)+'%',top:50-this.radius/3*Math.cos(angle)+'%'};
         });
         this.shuffling=node.animate(frames,{duration:500});
       });
@@ -205,16 +204,19 @@ const WW = (() => {
     }
     get word() { return this.slots.map(i=>this.letters[i]).join(''); }
     draw(tip) {
-      this.svg.innerHTML = goo(this.points,this.slots,tip);
+      this.tip=tip;
+      cancelAnimationFrame(this.frame);
+      const paint=now=>{
+        const growth=this.taken.map(start=>motion.matches?1:1-(1-clamp((now-start-16)/104))**2);
+        paintGoo(this.svg,this.points,this.slots,this.tip,1,1,growth);
+        if(this.svg.isConnected && growth.some(g=>g<1)) this.frame=requestAnimationFrame(paint);
+      };
+      paint(performance.now());
       this.nodes.forEach((node,i)=>node.setAttribute('aria-pressed',this.slots.includes(i)));
     }
     reset() {
-      if(this.slots.length && !motion.matches) {
-        const trail=this.svg.cloneNode(true);
-        trail.classList.add('release');
-        this.svg.after(trail);
-        animate(trail,[{opacity:.9,scale:1},{opacity:0,scale:.88}],185)?.finished.finally(()=>trail.remove());
-      }
+      release(this.svg,this.points,this.slots,this.tip);
+      this.taken=[];
       this.pointer=null;
       this.drag=false;
       this.slots=[];
@@ -225,9 +227,11 @@ const WW = (() => {
       if (this.locked || i<0) return;
       if (i===this.slots.at(tap?-1:-2)) {
         this.slots.pop();
+        this.taken.pop();
         beat('back',Math.max(0,this.slots.length-1));
       } else if (!this.slots.includes(i)) {
         this.slots.push(i);
+        this.taken.push(performance.now());
         beat('select',this.slots.length-1);
         animate(this.nodes[i],[{transform:'scale(.9)'},{transform:'scale(1.09)'},{transform:'none'}],200);
       } else return;
@@ -240,7 +244,7 @@ const WW = (() => {
     }
     start(e) {
       if(this.locked || this.shuffling || this.pointer!=null || e.button!==0 || e.target.closest('.shuffle')) return;
-      const p=this.point(e), i=this.points.findIndex(q=>distance(p,q)<=Math.min(44,96*Math.sin(Math.PI/this.points.length)));
+      const p=this.point(e), i=this.points.findIndex(q=>distance(p,q)<=Math.min(Math.max(44,7200/this.el.offsetWidth),this.radius*Math.sin(Math.PI/this.points.length)));
       if(i<0) return;
       e.preventDefault();
       this.el.setPointerCapture(e.pointerId);
@@ -268,7 +272,7 @@ const WW = (() => {
       if(e.pointerId!==this.pointer) return;
       this.move(e);
       this.pointer=null;
-      this.draw();
+      if(!this.drag) this.draw();
       if(this.drag && this.slots.length>1) this.finish();
       else if(this.drag) this.reset();
     }
@@ -283,5 +287,5 @@ const WW = (() => {
       e.preventDefault();
     }
   }
-  return {$,all,motion,clamp,t,read,save,animate,hues,beat,enableSound,goo,circle,Wheel};
+  return {$,all,motion,clamp,t,read,save,animate,hues,beat,enableSound,goo,paintGoo,circle,Wheel};
 })();

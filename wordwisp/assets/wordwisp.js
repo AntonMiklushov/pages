@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {$,all,motion,clamp,t,read,save,animate,hues,beat,enableSound,goo,circle,Wheel}=WW;
+  const {$,all,motion,clamp,t,read,save,animate,hues,beat,enableSound,goo,paintGoo,circle,Wheel}=WW;
   const root=document.documentElement;
   root.classList.add('js');
   const pages = new Map([[location.pathname,document.cloneNode(true)]]);
@@ -8,40 +8,81 @@
   let busy=false, hero, observer, mounted, activePath=location.pathname;
   history.scrollRestoration='manual';
 
+  // Every route uses each slot once, even for repeated letters. Avoid chords
+  // grazing a third letter or hiding beneath the central shuffle button.
+  let previousRoute='';
+  function route(count, demo=false) {
+    const gap=(a,b)=>Math.min(Math.abs(a-b),count-Math.abs(a-b));
+    const valid=(a,b)=>{
+      const step=gap(a,b);
+      if(demo && step===count/2) return false;
+      if(step===1) return true;
+      const clearance=2*96*Math.sin(Math.PI/count)*Math.sin(Math.PI*(step-1)/count);
+      return clearance>35*Math.min(1,9/count);
+    };
+    // Grow one contiguous arc from either end. Every new chord stays on
+    // the unvisited side of its predecessor, so the trace cannot cross itself.
+    const target=demo ? 1+Math.floor(Math.random()*2) : Math.ceil(count/4);
+    let best, score=Infinity;
+    for(let n=0;n<24;n++) {
+      const first=Math.floor(Math.random()*count), path=[first];
+      let left=first, right=first, diagonals=0, run=0;
+      while(path.length<count) {
+        const a=(left+count-1)%count, b=(right+1)%count;
+        const last=path.at(-1), adjacent=last===left?a:b;
+        const opposite=adjacent===a?b:a;
+        const cross=valid(last,opposite) && Math.random()<(run? .62:.16);
+        const next=cross?opposite:adjacent;
+        if(next===a) left=a; else right=b;
+        if(gap(last,next)>1 && !(demo && path.length===count-1)) {
+          diagonals++;
+          run=0;
+        } else run++;
+        path.push(next);
+      }
+      if(Math.random()<.5) {
+        for(let i=0;i<path.length;i++) path[i]=count-1-path[i];
+      }
+      if(path.join()===previousRoute) continue;
+      const cost=Math.abs(diagonals-target);
+      if(cost<score) { score=cost; best=path; }
+      if(!cost) break;
+    }
+    best??=Array.from({length:count},(_,i)=>i);
+    previousRoute=best.join();
+    return best;
+  }
+
   let patterns=[];
   function wallpaper() {
-    patterns=[];
-    const wall=$('#wallpaper');
-    // Smooth only the joins between vector shapes. No raster texture or remote asset.
-    wall.innerHTML='<svg class="filters" width="0" height="0"><defs><filter id="join-goo" color-interpolation-filters="sRGB" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="3"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8.5"/></filter></defs></svg>';
-
-    const words=t(['ВЕСНА','ИСКРА','ОКЕАН'],['BLOOM','LIGHT','WATER']);
-    words.forEach((word,index)=>{
-      const points=circle(5);
-      const order=[[3,2,0,1,4],[4,0,2,3,1],[2,4,0,1,3]][index];
-      const ring=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      ring.setAttribute('viewBox','0 0 300 300');
-      ring.innerHTML='<g>'+goo(points,order.slice(0,3))+'</g>'+
-        points.map((p,i)=>`<text x="${p.x}" y="${p.y+11}" text-anchor="middle">${word[i]}</text>`).join('');
-      wall.insertBefore(ring,wall.lastElementChild);
-      patterns.push({ring,points,order,last:-1});
+    const wall=$('#wallpaper'), points=circle(5,103);
+    const words=t(['ВЕСНА','ИСКРА','ОКЕАН','ВОЛНА'],['BLOOM','LIGHT','WATER','CLOUD']);
+    const defs=words.map((word,i)=>{
+      const order=route(5);
+      const glyphs=points.map((p,j)=>`<text style="font:500 45px Lexend,Rubik,sans-serif;opacity:.19" x="${p.x}" y="${p.y+14}" text-anchor="middle">${word[order.indexOf(j)]}</text>`).join('');
+      return {order,html:`<symbol id="motif${i}" viewBox="0 0 300 300"><path opacity=".095" d="${goo(points,order.slice(0,3))}"/>${glyphs}</symbol>`};
     });
+    const ornaments=[[84,37,77,0,-18],[318,100,88,1,16],[142,246,69,2,-9],[401,294,84,3,23]];
+    const letters=[[173,90,'И','W'],[353,45,'Я','G'],[45,181,'Р','R'],[280,260,'А','A'],[211,332,'Л','L'],[393,176,'С','S'],[65,315,'О','O']];
+    const uses=ornaments.map(([x,y,d,i,angle])=>`<use href="#motif${i}" x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" transform="rotate(${angle} ${x} ${y})"/>`).join('');
+    const loose=letters.map(([x,y,ru,en],i)=>`<text x="${x}" y="${y}" transform="rotate(${i%2?21:-26} ${x} ${y})">${t(ru,en)}</text>`).join('');
+    wall.innerHTML=`<svg width="100%" height="100%"><defs>${defs.map(d=>d.html).join('')}<pattern id="paper" width="460" height="364" patternTransform="rotate(-8)" patternUnits="userSpaceOnUse">${uses}${loose}</pattern></defs><rect width="100%" height="100%" fill="url(#paper)"/></svg>`;
+    patterns=defs.map(({order},i)=>({order,points,path:$('#motif'+i+' path'),last:-1}));
   }
   function scroll() {
     $('.top').classList.toggle('scrolled',scrollY>14);
-    $('#wallpaper').style.setProperty('--shift',motion.matches?'0px':-scrollY*.12+'px');
     if(!motion.matches) {
+      $('#wallpaper').style.setProperty('--shift',-scrollY*.09+'px');
+      // Extend the small trails as the page moves. One shared pattern per motif.
+      const offset=scrollY/270;
       for(const item of patterns) {
-        const {ring,points,order}=item;
-        const bounds=ring.getBoundingClientRect();
-        if(bounds.bottom<0 || bounds.top>innerHeight) continue;
-        const phase=Math.round(60*(1-Math.cos(scrollY/340)))/60;
+        const {points,order,path}=item;
+        const phase=Math.round(36*(1-Math.cos(offset)))/36;
         if(phase===item.last) continue;
         item.last=phase;
-        const base=order.length-3, i=base+Math.floor(phase), f=phase%1;
-        const a=points[order[i]], b=points[order[i+1]];
+        const i=2+Math.floor(phase), f=phase%1, a=points[order[i]], b=points[order[i+1]];
         const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
-        $('g',ring).innerHTML=goo(points,order.slice(0,i+1),tip);
+        path.setAttribute('d',goo(points,order.slice(0,i+1),tip));
       }
     }
     if (!hero) return;
@@ -63,7 +104,7 @@
       const v=clamp(value,0,3), i=Math.min(2,Math.floor(v));
       root.style.setProperty('--h',hues[i]+(hues[i+1]-hues[i])*(v-i));
       if(!input) return;
-      wrap.style.setProperty('--pos',value/3);
+      wrap.style.setProperty('--pos',v/3);
       input.value=v;
       const next=Math.round(v);
       if(next!==stop) beat('select',next);
@@ -98,16 +139,30 @@
     stops.forEach((b,i)=>b.onclick=()=>settle(i));
   }
   // Draw a trace continuously from disc to disc. Used for the hero and navigation.
-  function trace(svg,points,order,duration,progress,scale=1) {
+  function trace(svg,getPoints,order,duration,progress,scale=1) {
     const start=performance.now();
     let frame;
     function paint(now) {
+      if(!svg.isConnected) return;
+      const points=getPoints();
       const n=motion.matches ? 1 : clamp((now-start)/duration);
       const pos=n*(order.length-1), i=Math.floor(pos);
       const a=points[order[i]],b=points[order[i+1]], f=pos-i;
       const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
-      svg.innerHTML=goo(points,order.slice(0,i+1),tip,scale);
-      progress(i+1);
+      // Long names keep a moving tail. Slide the oldest disc into the next
+      // while the head reaches its new letter, keeping the ring readable.
+      const first=order.length>8 ? Math.max(0,i-5) : 0;
+      const active=order.slice(first,i+1);
+      let positions=points;
+      if(order.length>8 && i>=5 && b) {
+        const [u,v]=active.map(slot=>points[slot]);
+        positions=points.slice();
+        positions[active[0]]={x:u.x+(v.x-u.x)*f,y:u.y+(v.y-u.y)*f};
+      }
+      paintGoo(svg,positions,active,tip,scale,1,null,points);
+      const covered=(p,q,r)=>Math.hypot(p.x-q.x,p.y-q.y)<r*scale;
+      const tailLeft=positions!==points && !covered(points[active[0]],positions[active[0]],31.875);
+      progress(i+1,first+Number(tailLeft),tip && covered(tip,b,20.4));
       if(n<1) frame=requestAnimationFrame(paint);
     }
     paint(start);
@@ -116,29 +171,46 @@
   function sample() {
     const answer=$('.answer'), prompt=$('.prompt span'), initial=prompt.textContent;
     const words=t(['СЛОВО','ВЕСНА','ИСКРА','ВОЛНА'],['BLOOM','LIGHT','DREAM','CLOUD']);
-    let index=0, stopTrace, timer;
-    function render() {
-      const word=words[index], order=[5,0,2,3,4];
-      const letters=Array(6).fill(t('К','S'));
-      order.forEach((slot,i)=>letters[slot]=word[i]);
-      hero.set(letters.join(''));
-      answer.replaceChildren(...[...word].map(c=>{
-        const tile=document.createElement('span');tile.textContent=c;return tile;
-      }));
-      prompt.textContent=initial;
-      if(index===0) stopTrace=trace(hero.svg,hero.points,order,900,n=>{
+    let index=Math.floor(Math.random()*words.length), stopTrace, timer, feedbackTimer;
+    function replayGuide() {
+      if(!answer.isConnected || hero.slots.length || hero.pointer!=null || hero.shuffling) return;
+      const remaining=hero.letters.slice();
+      const order=[...words[index]].map(c=>{
+        const i=remaining.indexOf(c);
+        remaining[i]=null;
+        return i;
+      });
+      guide(order);
+    }
+    function guide(order) {
+      stopTrace=trace(hero.svg,()=>hero.points,order,1100,n=>{
+        hero.preview=()=>paintGoo(hero.svg,hero.points,order.slice(0,n));
         [...answer.children].forEach((el,i)=>{
           el.classList.toggle('lit',i<n);
           hero.nodes[order[i]].classList.toggle('traced',i<n);
         });
       });
     }
+    function render() {
+      const word=words[index], order=route(6,true).slice(0,word.length);
+      const letters=Array(6).fill(t('КЛТИ','STAS')[index]);
+      order.forEach((slot,i)=>letters[slot]=word[i]);
+      hero.set(letters.join(''));
+      clearTimeout(timer);
+      answer.replaceChildren(...[...word].map(c=>{
+        const tile=document.createElement('span');tile.textContent=c;return tile;
+      }));
+      prompt.textContent=initial;
+      guide(order);
+    }
     function change(value) {
       stopTrace?.();
+      hero.preview=null;
       hero.nodes.forEach(el=>el.classList.remove('traced'));
       clearTimeout(timer);
       prompt.textContent=initial;
       [...answer.children].forEach((el,i)=>el.classList.toggle('lit',value[i]===el.textContent));
+      if(!value) timer=setTimeout(replayGuide,2200);
       if(value.length===words[index].length && !hero.drag) timer=setTimeout(()=>hero.finish(),240);
     }
     function submit(word) {
@@ -148,7 +220,7 @@
       hero.locked=true;
       prompt.textContent=correct?t('Получилось!','Nice work!'):t('Попробуйте ещё раз','Try again');
       animate(answer,correct?[{scale:1},{scale:1.07},{scale:1}]:[{translate:'-6px'},{translate:'6px'},{translate:'-4px'},{translate:'0'}]);
-      timer=setTimeout(()=>{
+      feedbackTimer=setTimeout(()=>{
         if(!answer.isConnected) return;
         hero.locked=false;
         if(correct) {index=(index+1)%words.length; render();}
@@ -156,9 +228,19 @@
       },620);
     }
     hero=new Wheel($('.demo .wheel'),change,submit);
+    const wheel=hero;
+    mounted.signal.addEventListener('abort',()=>{
+      stopTrace?.();
+      clearTimeout(timer);
+      clearTimeout(feedbackTimer);
+      wheel.size.disconnect();
+    });
     render();
+    animate($('.demo .wheel'),[{translate:'0 62svh',opacity:0},{translate:'0',opacity:1}],565);
+    animate(answer,[{translate:'0 28px',opacity:0},{translate:'0',opacity:1}],440);
+    animate($('.demo .prompt'),[{translate:'0 32px',opacity:0},{translate:'0',opacity:1}],435,135);
     $('.help').onclick=()=>openDialog($('#guide'));
-    $('.try').onclick=()=>{ closeDialog($('#guide')); hero.reset(); };
+    $('.try').onclick=()=>{ closeDialog($('#guide')); if(!hero.locked) hero.reset(); };
   }
   function openDialog(dialog) {
     dialog.showModal();
@@ -276,9 +358,8 @@
       layer.showPopover?.();
       const ring=$('.ring',layer), label=$('.trail-title',layer);
       const letters=[...word.toUpperCase()].filter(c=>c!==' ');
-      const points=circle(letters.length,letters.length>9?113:96);
-      const order=letters.map((_,i)=>i);
-      for(let i=1;i<order.length-1;i+=3) [order[i],order[i+1]]=[order[i+1],order[i]];
+      const points=circle(letters.length,letters.length>9?110:96);
+      const order=route(letters.length);
       order.forEach((slot,i)=>{
         const el=document.createElement('span');
         el.textContent=letters[i];
@@ -287,22 +368,37 @@
         ring.append(el);
       });
       ring.style.setProperty('--count',letters.length);
-      animate(layer,[{opacity:0},{opacity:1}],180);
-      animate(ring,[{scale:.68,rotate:'-14deg'},{scale:1,rotate:'0deg'}],360);
-      await wait(95);
-      const duration=clamp(letters.length*68,370,750);
+      const travel=$('.travel',layer), bottom='translateY(calc(50dvh + 55%))';
+      const appear={duration:390,easing:'cubic-bezier(.18,.8,.24,1)',fill:'both'};
+      const leave={duration:330,easing:'cubic-bezier(.6,0,.8,.3)',fill:'both'};
+      const titleParts=word.match(/\s*\S/g);
+      const glyphs=all('span',ring);
+      label.textContent=titleParts[0];
+      layer.animate([{opacity:0},{opacity:1}],{...appear,duration:265});
+      const entrance=travel.animate([{transform:bottom},{transform:'translateY(0)'}],appear);
+      await entrance.finished;
+      const duration=clamp(letters.length*68,370,870);
       let prev=0;
-      trace($('svg',ring),points,order,duration,n=>{
+      await new Promise(resolve=>trace($('svg',ring),()=>points,order,duration,(n,first,atNext)=>{
+        glyphs.forEach((g,i)=>g.classList.toggle('traced',i>=first && (i<n || (atNext && i===n))));
         if(prev===n) return;
         prev=n;
-        all('span',ring).slice(0,n).forEach(el=>el.classList.add('traced'));
-        label.textContent=word.match(/\s*\S/g).slice(0,n).join('');
+        label.textContent=titleParts.slice(0,n).join('');
         if(n<=8) beat('select',n-1);
-      },Math.min(1,9/letters.length));
-      await wait(duration+100);
+        if(n===letters.length) resolve();
+      },Math.min(1,9/letters.length)));
+      await wait(95);
       await swap();
-      await animate($('.travel',layer),[{opacity:1,translate:'0'},{opacity:0,translate:'0 -14px'}],135)?.finished;
-      await animate(layer,[{opacity:1},{opacity:0}],220)?.finished;
+      // A newly opened modal is above the previous popover in the top layer.
+      // Restore the curtain in this frame, before the browser paints the modal.
+      if(layer.showPopover) {
+        layer.hidePopover();
+        layer.showPopover();
+      }
+      const departure=travel.animate([{transform:'translateY(0)'},{transform:bottom}],leave);
+      layer.animate([{opacity:1},{opacity:0}],{...leave,delay:125,duration:250,easing:'ease-in-out'});
+      await departure.finished;
+      await wait(45);
     } finally {layer.remove();busy=false;}
   }
   async function loadPage(path) {
@@ -320,6 +416,9 @@
     const ready=changed?loadPage(url.pathname).catch(()=>null):null;
     const puzzle=daily&&!changed ? WW.daily.prepare() : null;
     const oldY=scrollY;
+    if(!daily && $('#daily')?.open) {
+      animate($('#daily .play-space'),[{translate:'0'},{translate:'0 65dvh'}],385);
+    }
     if(push && !daily && !changed && !motion.matches && url.hash) {
       // Start moving as the ring forms. The final alignment also handles fonts settling.
       document.getElementById(url.hash.slice(1))?.scrollIntoView({behavior:'smooth'});

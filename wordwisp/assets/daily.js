@@ -199,7 +199,13 @@ WW.daily = (() => {
             for(const {node,delay} of cells.values()) animate(node,[{scale:1},{scale:1.11},{scale:1}],410,delay);
           }
         };
-        if((flight || usedHint) && !motion.matches) timer=setTimeout(show,600); else show();
+        if((flight || usedHint) && !motion.matches) {
+          const exit=$('.play-space',game).animate(
+            [{translate:'0'},{translate:'0 65dvh'}],
+            {duration:355,delay:245,easing:'cubic-bezier(.58,0,.8,.3)'});
+          const current=version;
+          exit.finished.then(()=>{if(version===current) show();});
+        } else show();
       }
       return won;
     }
@@ -248,9 +254,17 @@ WW.daily = (() => {
       } catch { if(request===version) failure(); }
     }
     const wheel=new Wheel($('.wheel',game),draft,submit);
+    signal.addEventListener('abort',()=>wheel.size.disconnect());
+    const playSpace=$('.play-space',game);
+    let leaving;
     async function start(next=tier,replay=false) {
       const request=++version;
-      if(!game.hidden && dialog.open) animate(game,[{opacity:1},{opacity:.64},{opacity:1}],300);
+      // Keep the old wheel until it has left the screen, even for cached boards.
+      // Rapid tier taps share the same exit and only the newest request can enter.
+      if(dialog.open && !game.hidden && !game.classList.contains('won') && !motion.matches) {
+        leaving??=playSpace.animate([{translate:'0'},{translate:'0 75dvh',opacity:0}],
+          {duration:255,easing:'cubic-bezier(.58,0,.8,.3)',fill:'forwards'});
+      }
       clearTimeout(timer);
       wheel.locked=true;
       tier=next;
@@ -266,8 +280,10 @@ WW.daily = (() => {
       $('.loading',dialog).hidden=!game.hidden;
       game.inert=true;
       try {
-        const board=await ask({day,tier});
+        const [board]=await Promise.all([ask({day,tier}),leaving?.finished]);
         if(request!==version) return;
+        leaving?.cancel();
+        leaving=null;
         const progress=read(key);
         const resume=!replay && progress?.day===day;
         words=board.words;
@@ -285,12 +301,18 @@ WW.daily = (() => {
         wheel.locked=false;
         render();
         if(dialog.open) enter();
-      } catch { if(request===version) failure(); }
+      } catch {
+        if(request===version) {
+          leaving?.cancel();
+          leaving=null;
+          failure();
+        }
+      }
     }
     enter=()=>{
       if(game.hidden || !cells) return;
       for(const {node,delay} of cells.values()) animate(node,[{opacity:0,scale:.6},{opacity:1,scale:1}],265,delay);
-      animate($('.play-space',game),[{opacity:0,scale:.84},{opacity:1,scale:1}],390);
+      animate(playSpace,[{translate:'0 65dvh',opacity:0},{translate:'0',opacity:1}],405);
     };
     prepare=()=>start();
     buttons.forEach((b,i)=>b.onclick=()=>{if(i!==tier || today()!==day) start(i);});
