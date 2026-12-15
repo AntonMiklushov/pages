@@ -389,6 +389,7 @@
       sample();
       showShot=gallery();
       WW.daily.mount(mounted.signal);
+      WW.preview.mount(mounted.signal);
       all('dialog').forEach(d=>{
         d.oncancel=e=>{e.preventDefault();dismiss(d);};
         d.onclick=e=>{if(e.target===d && (d.id==='viewer'||!inside(d,e))) dismiss(d);};
@@ -544,10 +545,15 @@
     const a=e.target.closest('a,button');
     if(!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if(!a.matches('.sound,.glyph,.shuffle,.submit,.game-message,.stops button')) beat();
-    if(a.hasAttribute('data-shot')) {
+    if(a.dataset.preview) {
       e.preventDefault();
-      const show=()=>showShot(+a.dataset.shot);
-      if(a.dataset.word) transition(a.dataset.word,show); else show();
+      if(!busy) transition(a.dataset.word,()=>{
+        openDialog($('#preview'));
+        WW.preview.start(a.dataset.preview,a.dataset.word,Math.round(Number($('#tier').value)));
+      });
+    } else if(a.hasAttribute('data-shot')) {
+      e.preventDefault();
+      showShot(+a.dataset.shot);
     } else if(a.dataset.word) {
       e.preventDefault();
       if(!busy) navigate(new URL(a.href),a.dataset.word);

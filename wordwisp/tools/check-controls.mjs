@@ -33,11 +33,40 @@ export async function checkControls(page) {
     const letters = await glyphs.allTextContents();
     assert.notEqual(letters.length, previous);
     previous = letters.length;
+    const path = [];
     for (const c of word) {
       const slot = letters.indexOf(c);
       assert.ok(slot >= 0);
       letters[slot] = null;
-      await glyphs.nth(slot).tap();
+      if (i < 4) await glyphs.nth(slot).tap();
+      else {
+        const box = await glyphs.nth(slot).boundingBox();
+        path.push([box.x + box.width / 2, box.y + box.height / 2]);
+      }
+    }
+    if (path.length) {
+      // Drag past the last letter. Check the actual contour while the result is visible.
+      const box = await page.locator('.demo .wheel').boundingBox();
+      const [x,y] = path.at(-1);
+      await page.mouse.move(...path[0]);
+      await page.mouse.down();
+      for (const point of path.slice(1)) await page.mouse.move(...point, {steps:4});
+      await page.mouse.move(x + .75 * (x - box.x - box.width/2), y + .75 * (y - box.y - box.height/2));
+      const radius = () => {
+        const curve = document.querySelector('.demo .liquid path');
+        const length = curve.getTotalLength();
+        let far = 0;
+        for (let k=0; k<96; k++) {
+          const p = curve.getPointAtLength(length*k/96);
+          far = Math.max(far, Math.hypot(p.x-150,p.y-150));
+        }
+        return far;
+      };
+      assert.ok(await page.evaluate(radius) > 155);
+      await page.mouse.up();
+      await page.waitForTimeout(220);
+      assert.ok(await page.evaluate(radius) < 131);
+      assert.equal(await page.locator('.demo .glyph[aria-pressed=true]').count(), 5);
     }
     await page.waitForFunction(old => document.querySelector('.answer').textContent !== old, word);
   }
@@ -54,6 +83,35 @@ export async function checkControls(page) {
     last = slots;
     await page.waitForSelector('.curtain', {state:'detached'});
   }
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const saves = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('ww.player.')));
+  const original = await saves();
+  for (const mode of ['daily','endless','bloom','custom']) {
+    await page.click('[data-preview=' + mode + ']');
+    await page.waitForSelector('#preview[open]');
+    assert.equal(await page.locator('#daily[open], #viewer[open]').count(), 0);
+    for (let i=0; i<4; i++) {
+      await page.click('.preview-tiers [data-tier="' + i + '"]');
+      const scores = await page.locator('.playback input').evaluate(seek => {
+        const scores = [];
+        for (const v of [0,.5,1]) {
+          seek.value = v;
+          seek.dispatchEvent(new Event('input'));
+          scores.push(document.querySelector('.scene-score').textContent);
+        }
+        return scores;
+      });
+      assert.notEqual(scores[0], scores[2]);
+      if (mode !== 'bloom') {
+        const [done,total] = scores[2].split(' / ');
+        assert.equal(done, total);
+      }
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#preview', {state:'hidden'});
+    assert.deepEqual(await saves(), original);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -63,6 +121,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const page = await browser.newPage({viewport:{width:370,height:809},hasTouch:true,colorScheme:'dark',reducedMotion:'no-preference'});
     await page.goto(new URL('/ru/wordwisp/', process.argv[2]).href);
     await checkControls(page);
-    console.log('Slider bounds, demo input and navigation layouts passed.');
+    console.log('Slider bounds, wheel input, navigation and mode previews passed.');
   } finally { await browser.close(); }
 }

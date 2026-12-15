@@ -144,7 +144,9 @@ const WW = (() => {
       el.onpointerdown = e => this.start(e);
       el.onpointermove = e => this.move(e);
       el.onpointerup = e => this.end(e);
-      el.onpointercancel = () => this.reset();
+      el.onpointercancel = el.onlostpointercapture = e => {
+        if(e.pointerId===this.pointer) this.reset();
+      };
       el.oncontextmenu = e => e.preventDefault();
     }
     set(word,turn=0) {
@@ -205,13 +207,20 @@ const WW = (() => {
       animate($('.shuffle',this.el),[{transform:'rotate(-180deg)'},{transform:'rotate(0)'}],420);
     }
     get word() { return this.slots.map(i=>this.letters[i]).join(''); }
-    draw(tip) {
+    draw(tip, returning=false) {
+      // Retire the finger separately. The chosen letters remain connected
+      // while the result is being shown or the dictionary is responding.
+      const last=this.points[this.slots.at(-1)];
+      const tail=returning && last && !motion.matches ? this.tip : null;
+      const start=performance.now();
       this.tip=tip;
       cancelAnimationFrame(this.frame);
       const paint=now=>{
         const growth=this.taken.map(start=>motion.matches?1:1-(1-clamp((now-start-16)/104))**2);
-        paintGoo(this.svg,this.points,this.slots,this.tip,1,1,growth);
-        if(this.svg.isConnected && growth.some(g=>g<1)) this.frame=requestAnimationFrame(paint);
+        const reach=tail ? (1-clamp((now-start)/145))**3 : 0;
+        const cap=reach ? {x:last.x+(tail.x-last.x)*reach,y:last.y+(tail.y-last.y)*reach,growth:reach} : this.tip;
+        paintGoo(this.svg,this.points,this.slots,cap,1,1,growth);
+        if(this.svg.isConnected && (reach || growth.some(g=>g<1))) this.frame=requestAnimationFrame(paint);
       };
       paint(performance.now());
       this.nodes.forEach((node,i)=>node.setAttribute('aria-pressed',this.slots.includes(i)));
@@ -274,7 +283,7 @@ const WW = (() => {
       if(e.pointerId!==this.pointer) return;
       this.move(e);
       this.pointer=null;
-      if(!this.drag) this.draw();
+      this.draw(null,true);
       if(this.drag && this.slots.length>1) this.finish();
       else if(this.drag) this.reset();
     }
