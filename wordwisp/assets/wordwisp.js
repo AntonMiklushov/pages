@@ -1,0 +1,394 @@
+'use strict';
+(() => {
+  const {$,all,motion,clamp,t,read,save,animate,hues,beat,enableSound,goo,circle,Wheel}=WW;
+  const root=document.documentElement;
+  root.classList.add('js');
+  const pages = new Map([[location.pathname,document.cloneNode(true)]]);
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let busy=false, hero, observer, mounted, activePath=location.pathname;
+  history.scrollRestoration='manual';
+
+  let patterns=[];
+  function wallpaper() {
+    patterns=[];
+    const wall=$('#wallpaper');
+    // Smooth only the joins between vector shapes. No raster texture or remote asset.
+    wall.innerHTML='<svg class="filters" width="0" height="0"><defs><filter id="join-goo" color-interpolation-filters="sRGB" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="3"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8.5"/></filter></defs></svg>';
+
+    const words=t(['ВЕСНА','ИСКРА','ОКЕАН'],['BLOOM','LIGHT','WATER']);
+    words.forEach((word,index)=>{
+      const points=circle(5);
+      const order=[[3,2,0,1,4],[4,0,2,3,1],[2,4,0,1,3]][index];
+      const ring=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      ring.setAttribute('viewBox','0 0 300 300');
+      ring.innerHTML='<g>'+goo(points,order.slice(0,3))+'</g>'+
+        points.map((p,i)=>`<text x="${p.x}" y="${p.y+11}" text-anchor="middle">${word[i]}</text>`).join('');
+      wall.insertBefore(ring,wall.lastElementChild);
+      patterns.push({ring,points,order,last:-1});
+    });
+  }
+  function scroll() {
+    $('.top').classList.toggle('scrolled',scrollY>14);
+    $('#wallpaper').style.setProperty('--shift',motion.matches?'0px':-scrollY*.12+'px');
+    if(!motion.matches) {
+      for(const item of patterns) {
+        const {ring,points,order}=item;
+        const bounds=ring.getBoundingClientRect();
+        if(bounds.bottom<0 || bounds.top>innerHeight) continue;
+        const phase=Math.round(60*(1-Math.cos(scrollY/340)))/60;
+        if(phase===item.last) continue;
+        item.last=phase;
+        const base=order.length-3, i=base+Math.floor(phase), f=phase%1;
+        const a=points[order[i]], b=points[order[i+1]];
+        const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
+        $('g',ring).innerHTML=goo(points,order.slice(0,i+1),tip);
+      }
+    }
+    if (!hero) return;
+    let active='';
+    for(const id of ['modes','shots','facts']) {
+      if($('#'+id).getBoundingClientRect().top<innerHeight*.44) active='#'+id;
+    }
+    all('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash===active));
+  }
+  let scrollFrame;
+  window.addEventListener('scroll',()=>{
+    scrollFrame??=requestAnimationFrame(()=>{scrollFrame=null;scroll();});
+  },{passive:true});
+  function themeSlider() {
+    const input=$('#tier'), stops=all('.stops button'), wrap=$('.difficulty');
+    let pos=clamp(Number(read('colour')??1),0,3), stop=Math.round(pos), frame;
+    function paint(value) {
+      pos=value;
+      const v=clamp(value,0,3), i=Math.min(2,Math.floor(v));
+      root.style.setProperty('--h',hues[i]+(hues[i+1]-hues[i])*(v-i));
+      if(!input) return;
+      wrap.style.setProperty('--pos',value/3);
+      input.value=v;
+      const next=Math.round(v);
+      if(next!==stop) beat('select',next);
+      stop=next;
+      stops.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===stop));
+      $('output',wrap).textContent=stops[stop].textContent;
+      input.setAttribute('aria-valuetext',stops[stop].textContent);
+    }
+    function settle(next) {
+      cancelAnimationFrame(frame);
+      const start=performance.now(), from=pos;
+      save('colour',next);
+      function spring(now) {
+        const sec=(now-start)/1000;
+        if(!wrap.isConnected) return;
+        if(sec>.5 || motion.matches || from===next) { paint(next); return; }
+        // Damping ratio .62, stiffness 420, as in DifficultySlider.kt.
+        const k=Math.sqrt(420), w=k*Math.sqrt(1-.62**2);
+        paint(next+(from-next)*Math.exp(-.62*k*sec)*(Math.cos(w*sec)+.62*k/w*Math.sin(w*sec)));
+        frame=requestAnimationFrame(spring);
+      }
+      frame=requestAnimationFrame(spring);
+    }
+    paint(pos);
+    if(!input) return;
+    input.oninput=()=>{ cancelAnimationFrame(frame); paint(+input.value); };
+    input.onchange=()=>settle(Math.round(pos));
+    input.onkeydown=e=>{
+      const next={ArrowLeft:stop-1,ArrowDown:stop-1,ArrowRight:stop+1,ArrowUp:stop+1,Home:0,End:3}[e.key];
+      if(next!==undefined){e.preventDefault();settle(clamp(next,0,3));}
+    };
+    stops.forEach((b,i)=>b.onclick=()=>settle(i));
+  }
+  // Draw a trace continuously from disc to disc. Used for the hero and navigation.
+  function trace(svg,points,order,duration,progress,scale=1) {
+    const start=performance.now();
+    let frame;
+    function paint(now) {
+      const n=motion.matches ? 1 : clamp((now-start)/duration);
+      const pos=n*(order.length-1), i=Math.floor(pos);
+      const a=points[order[i]],b=points[order[i+1]], f=pos-i;
+      const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
+      svg.innerHTML=goo(points,order.slice(0,i+1),tip,scale);
+      progress(i+1);
+      if(n<1) frame=requestAnimationFrame(paint);
+    }
+    paint(start);
+    return ()=>cancelAnimationFrame(frame);
+  }
+  function sample() {
+    const answer=$('.answer'), prompt=$('.prompt span'), initial=prompt.textContent;
+    const words=t(['СЛОВО','ВЕСНА','ИСКРА','ВОЛНА'],['BLOOM','LIGHT','DREAM','CLOUD']);
+    let index=0, stopTrace, timer;
+    function render() {
+      const word=words[index], order=[5,0,2,3,4];
+      const letters=Array(6).fill(t('К','S'));
+      order.forEach((slot,i)=>letters[slot]=word[i]);
+      hero.set(letters.join(''));
+      answer.replaceChildren(...[...word].map(c=>{
+        const tile=document.createElement('span');tile.textContent=c;return tile;
+      }));
+      prompt.textContent=initial;
+      if(index===0) stopTrace=trace(hero.svg,hero.points,order,900,n=>{
+        [...answer.children].forEach((el,i)=>{
+          el.classList.toggle('lit',i<n);
+          hero.nodes[order[i]].classList.toggle('traced',i<n);
+        });
+      });
+    }
+    function change(value) {
+      stopTrace?.();
+      hero.nodes.forEach(el=>el.classList.remove('traced'));
+      clearTimeout(timer);
+      prompt.textContent=initial;
+      [...answer.children].forEach((el,i)=>el.classList.toggle('lit',value[i]===el.textContent));
+      if(value.length===words[index].length && !hero.drag) timer=setTimeout(()=>hero.finish(),240);
+    }
+    function submit(word) {
+      clearTimeout(timer);
+      const correct=word===words[index];
+      beat(correct?'grid':'miss');
+      hero.locked=true;
+      prompt.textContent=correct?t('Получилось!','Nice work!'):t('Попробуйте ещё раз','Try again');
+      animate(answer,correct?[{scale:1},{scale:1.07},{scale:1}]:[{translate:'-6px'},{translate:'6px'},{translate:'-4px'},{translate:'0'}]);
+      timer=setTimeout(()=>{
+        if(!answer.isConnected) return;
+        hero.locked=false;
+        if(correct) {index=(index+1)%words.length; render();}
+        else hero.reset();
+      },620);
+    }
+    hero=new Wheel($('.demo .wheel'),change,submit);
+    render();
+    $('.help').onclick=()=>openDialog($('#guide'));
+    $('.try').onclick=()=>{ closeDialog($('#guide')); hero.reset(); };
+  }
+  function openDialog(dialog) {
+    dialog.showModal();
+    animate(dialog,[{opacity:0,translate:'0 14px',scale:.97},{opacity:1,translate:'0',scale:1}],300);
+  }
+  async function closeDialog(dialog) {
+    if(!dialog?.open || dialog.classList.contains('closing')) return;
+    dialog.classList.add('closing');
+    await animate(dialog,[{opacity:1,translate:'0'},{opacity:0,translate:'0 10px'}],175)?.finished.catch(()=>{});
+    dialog.close();
+    dialog.classList.remove('closing');
+  }
+  function gallery() {
+    const strip=$('.strip'), shots=all('a',strip), viewer=$('#viewer'), photo=$('img',viewer);
+    let at=0, origin;
+    function step() {
+      return shots[1].offsetLeft-shots[0].offsetLeft;
+    }
+    function paging() {
+      $('.paging .prev').disabled=strip.scrollLeft<2;
+      $('.paging .next').disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2;
+    }
+    const size=new ResizeObserver(paging);
+    size.observe(strip);
+    mounted.signal.addEventListener('abort',()=>size.disconnect());
+    strip.onscroll=paging;
+    function show(i,dir=0) {
+      at=(i+shots.length)%shots.length;
+      const src=$('img',shots[at]);
+      photo.alt=src.alt;
+      photo.src=src.currentSrc || src.src;
+      $('figcaption',viewer).textContent=src.alt+' · '+(at+1)+' / '+shots.length;
+      if(dir) animate($('figure',viewer),[{opacity:.25,translate:dir*26+'px 0'},{opacity:1,translate:'0'}],240);
+    }
+    for(const dir of [-1,1]) {
+      const button=dir<0?'.prev':'.next';
+      $(button,viewer).onclick=()=>show(at+dir,dir);
+      $(button,$('.paging')).onclick=()=>strip.scrollBy({left:step()*dir,behavior:motion.matches?'instant':'smooth'});
+    }
+    viewer.onkeydown=e=>{
+      if(e.key==='ArrowRight') show(at+1,1);
+      if(e.key==='ArrowLeft') show(at-1,-1);
+    };
+    viewer.ontouchstart=e=>origin=e.touches[0].clientX;
+    viewer.ontouchend=e=>{
+      const dx=origin-e.changedTouches[0].clientX;
+      if(Math.abs(dx)>44) show(at+Math.sign(dx),Math.sign(dx));
+    };
+    return i=>{show(i);openDialog(viewer);};
+  }
+  let showShot;
+  function mount() {
+    mounted?.abort();
+    observer?.disconnect();
+    mounted=new AbortController();
+    hero=null;
+    themeSlider();
+    wallpaper();
+    $('.sound').setAttribute('aria-pressed',read('sound')!==false);
+    $('.sound').onclick=e=>{
+      enableSound(e.currentTarget.getAttribute('aria-pressed')!=='true');
+      beat();
+    };
+    if($('.landing')) {
+      $('.menu').onclick=()=>menu($('.menu').getAttribute('aria-expanded')!=='true');
+      sample();
+      showShot=gallery();
+      WW.daily.mount(mounted.signal);
+      all('dialog').forEach(d=>{
+        d.oncancel=e=>{e.preventDefault();dismiss(d);};
+        d.onclick=e=>{if(e.target===d && (d.id==='viewer'||!inside(d,e))) dismiss(d);};
+        $('.close',d).onclick=()=>dismiss(d);
+      });
+      if(!motion.matches) {
+        observer=new IntersectionObserver(entries=>{
+          for(const row of entries) if(row.isIntersecting) {
+            animate(row.target,[{opacity:0,translate:'0 24px'},{opacity:1,translate:'0'}],540);
+            observer.unobserve(row.target);
+          }
+        });
+        all('.reveal').forEach(el=>observer.observe(el));
+      }
+    }
+    scroll();
+  }
+  function inside(d,e) {
+    const r=d.getBoundingClientRect();
+    return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
+  }
+  function menu(open) {
+    $('.menu')?.setAttribute('aria-expanded',open);
+    $('nav')?.classList.toggle('open',open);
+  }
+  function dismiss(dialog) {
+    if(dialog.id==='daily' && location.hash==='#daily') {
+      if(history.state?.daily) history.back();
+      else {
+        history.replaceState({},'',location.pathname);
+        navigate(new URL(location.href), 'wordwisp', false);
+      }
+    } else closeDialog(dialog);
+  }
+  // Animate above dialogs as well as pages. Keep the current screen visible until ready.
+  async function transition(word, swap) {
+    if(busy) return;
+    busy=true;
+    const layer=document.createElement('div');
+    try {
+      if(motion.matches) return await swap();
+      layer.className='curtain';
+      layer.setAttribute('aria-hidden','true');
+      layer.setAttribute('popover','manual');
+      layer.innerHTML='<div class="travel"><div class="trail-title"></div><div class="ring"><svg class="liquid" viewBox="0 0 300 300"></svg></div></div>';
+      document.body.append(layer);
+      layer.showPopover?.();
+      const ring=$('.ring',layer), label=$('.trail-title',layer);
+      const letters=[...word.toUpperCase()].filter(c=>c!==' ');
+      const points=circle(letters.length,letters.length>9?113:96);
+      const order=letters.map((_,i)=>i);
+      for(let i=1;i<order.length-1;i+=3) [order[i],order[i+1]]=[order[i+1],order[i]];
+      order.forEach((slot,i)=>{
+        const el=document.createElement('span');
+        el.textContent=letters[i];
+        el.style.left=points[slot].x/3+'%';
+        el.style.top=points[slot].y/3+'%';
+        ring.append(el);
+      });
+      ring.style.setProperty('--count',letters.length);
+      animate(layer,[{opacity:0},{opacity:1}],180);
+      animate(ring,[{scale:.68,rotate:'-14deg'},{scale:1,rotate:'0deg'}],360);
+      await wait(95);
+      const duration=clamp(letters.length*68,370,750);
+      let prev=0;
+      trace($('svg',ring),points,order,duration,n=>{
+        if(prev===n) return;
+        prev=n;
+        all('span',ring).slice(0,n).forEach(el=>el.classList.add('traced'));
+        label.textContent=word.match(/\s*\S/g).slice(0,n).join('');
+        if(n<=8) beat('select',n-1);
+      },Math.min(1,9/letters.length));
+      await wait(duration+100);
+      await swap();
+      await animate($('.travel',layer),[{opacity:1,translate:'0'},{opacity:0,translate:'0 -14px'}],135)?.finished;
+      await animate(layer,[{opacity:1},{opacity:0}],220)?.finished;
+    } finally {layer.remove();busy=false;}
+  }
+  async function loadPage(path) {
+    if(!pages.has(path)) {
+      const response=await fetch(path);
+      if(!response.ok) throw Error('Page unavailable');
+      const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+      if(!doc.querySelector('#wallpaper')) throw Error('Wrong page');
+      pages.set(path,doc);
+    }
+    return pages.get(path);
+  }
+  async function navigate(url,word,push=true) {
+    const daily=url.hash==='#daily', changed=url.pathname!==activePath;
+    const ready=changed?loadPage(url.pathname).catch(()=>null):null;
+    const puzzle=daily&&!changed ? WW.daily.prepare() : null;
+    const oldY=scrollY;
+    if(push && !daily && !changed && !motion.matches && url.hash) {
+      // Start moving as the ring forms. The final alignment also handles fonts settling.
+      document.getElementById(url.hash.slice(1))?.scrollIntoView({behavior:'smooth'});
+    }
+    if(push) history.replaceState({...history.state,y:oldY},'',location.href);
+    await transition(word,async()=>{
+      if(changed) {
+        const doc=await ready;
+        if(!doc) { location.assign(url.href); return; }
+        // Retain the active transition and styles during a language or policy change.
+        root.lang=doc.documentElement.lang;
+        document.title=doc.title;
+        all('head meta[name=description],head meta[property],head link[rel=canonical],head link[rel=alternate]').forEach(n=>n.remove());
+        all('head meta[name=description],head meta[property],head link[rel=canonical],head link[rel=alternate]',doc).forEach(n=>document.head.append(document.importNode(n,true)));
+        document.body.className=doc.body.className;
+        all('body > :not(.curtain)').forEach(n=>n.remove());
+        for(const node of doc.body.children) document.body.append(document.importNode(node,true));
+        activePath=url.pathname;
+        mount();
+      }
+      if(push && location.href!==url.href) history.pushState({daily},'',url);
+      const dialog=$('#daily');
+      if(daily && dialog) {
+        await Promise.race([puzzle || WW.daily.prepare(), wait(1200)]);
+        if(!dialog.open) {
+          openDialog(dialog);
+          WW.daily.enter();
+        }
+      } else {
+        if(dialog?.open) dialog.close();
+        const target=document.getElementById(url.hash.slice(1)||'main')||$('main');
+        target.tabIndex=-1;
+        target.focus({preventScroll:true});
+        if(!push && history.state?.y!=null) scrollTo(0,history.state.y);
+        else if(target.id==='main') scrollTo(0,0);
+        else target.scrollIntoView({block:'start',behavior:'instant'});
+        animate(target.closest('section')||target,[{translate:'0 18px',opacity:.25},{translate:'0',opacity:1}],460);
+      }
+    });
+  }
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.menu')) menu(false);
+    const a=e.target.closest('a,button');
+    if(!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if(!a.matches('.sound,.glyph,.shuffle,.submit,.game-message,.stops button')) beat();
+    if(a.hasAttribute('data-shot')) {
+      e.preventDefault();
+      const show=()=>showShot(+a.dataset.shot);
+      if(a.dataset.word) transition(a.dataset.word,show); else show();
+    } else if(a.dataset.word) {
+      e.preventDefault();
+      if(!busy) navigate(new URL(a.href),a.dataset.word);
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape') menu(false);
+    if(!busy && hero && !$('dialog[open]') && $('.demo').getBoundingClientRect().bottom>90) hero.key(e);
+  });
+  window.addEventListener('popstate',async()=>{
+    while(busy) await wait(25);
+    for(const dialog of all('dialog[open]:not(#daily)')) dialog.close();
+    const target=all('nav a').find(a=>a.hash===location.hash);
+    navigate(new URL(location.href),target?.dataset.word || (location.pathname.includes('/privacy/')?t('Приватность','Privacy'):'wordwisp'),false);
+  });
+  document.addEventListener('DOMContentLoaded',()=>{
+    mount();
+    if(location.hash==='#daily' && $('#daily')) {
+      WW.daily.prepare();
+      openDialog($('#daily'));
+    }
+  });
+})();
