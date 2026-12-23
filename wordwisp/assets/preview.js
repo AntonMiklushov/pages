@@ -98,7 +98,7 @@ WW.preview=(()=>{
       if(!dialog.open || !movie) return;
       grid=dimensions($('.scene-board',stage));
       wheel=dimensions($('.scene-play',stage));
-      wheel.size=Math.min(wheel.w,wheel.h,410);
+      wheel.size=Math.min(wheel.w,wheel.h);
       const ratio=Math.min(3,devicePixelRatio||1);
       width=stage.clientWidth;
       height=stage.clientHeight;

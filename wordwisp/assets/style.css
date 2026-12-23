@@ -1,6 +1,6 @@
 @font-face{font-family:Golos;src:url(golos.ttf) format("truetype");font-weight:400 900;font-display:swap}
 @property --h {syntax:"<number>";inherits:true;initial-value:250}
-:root{--h:250;--edge:clamp(22px,6.6vw,120px);color-scheme:light dark;scroll-padding-top:110px}
+:root{--h:250;--dial:clamp(292px,43svh,372px);--edge:clamp(22px,6.6vw,120px);color-scheme:light dark;scroll-padding-top:110px}
 :root,#daily,#preview,.rail{
   --bg:oklch(.985 .004 var(--h)); --surface:oklch(.955 .007 var(--h));
   --outline:oklch(.64 .01 var(--h)); --ink:oklch(.24 .014 var(--h));
@@ -44,7 +44,7 @@ button:not(:disabled):active,a:active{transform:scale(.965)}
 /* Drawn by backdrop.js. */
 #wallpaper{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;color:var(--strong)}
 #wallpaper svg{position:absolute;top:0;left:0;width:100%;fill:currentColor;will-change:translate}
-#wallpaper text{font-family:Golos,sans-serif;font-weight:500;text-anchor:middle;opacity:.3}
+#wallpaper text{font-family:Golos,sans-serif;font-weight:500;text-anchor:middle;opacity:.27}
 #wallpaper .disc{fill-opacity:.05;stroke:currentColor;stroke-width:1.5;stroke-opacity:.16}
 #wallpaper .trail{opacity:.17}
 #wallpaper .cells{fill:none;stroke:currentColor;opacity:.3}
@@ -111,7 +111,7 @@ output{color:var(--ink);font-size:22px;font-weight:500}
 .answer .lit{background:var(--accent);color:var(--on)}
 .wheel,.ring{position:relative;width:min(100%,440px);aspect-ratio:1;border-radius:50%;touch-action:none;user-select:none;container-type:inline-size}
 .wheel:before,.ring:before{content:'';position:absolute;inset:1.33333%;border-radius:50%;background:var(--surface)}
-.demo .wheel{width:min(100%,clamp(292px,43svh,372px))}
+.demo .wheel{width:min(100%,var(--dial))}
 .demo .wheel:before,.ring:before{background:color-mix(in oklch,var(--float),var(--paper) 18%)}
 .demo .wheel .shuffle{width:clamp(44px,18%,52px);font-size:min(6.6cqw,22px)}
 .demo .glyph{font-size:min(11.333cqw,36px)}
@@ -341,7 +341,8 @@ noscript img{width:100%;border-radius:28px}
 .game-message{font-size:22px;letter-spacing:.065em;line-height:1.25}
 .game-message:empty{visibility:hidden}
 .play-space{grid-area:wheel;container-type:size;display:grid;place-items:center}
-.play-space .wheel{width:min(100cqw,100cqh,440px)}
+/* --dial: the wheel is one size on the landing page, in the demos and in the Daily. */
+.play-space .wheel{width:min(100cqw,100cqh,var(--dial))}
 .game .glyph{font-size:min(11.333cqw,36px)}
 .game .shuffle{background:var(--bg);width:clamp(42px,17.4%,62px);font-size:min(6.6cqw,24px)}
 .game-foot{grid-area:foot;justify-content:center;gap:10px;visibility:hidden;opacity:0;transition:opacity .15s}
@@ -367,7 +368,7 @@ noscript img{width:100%;border-radius:28px}
  #daily .close{grid-area:1/2;width:44px;height:44px}
  .tiers{grid-area:2/1/3/-1;width:min(100%,470px);gap:0}
  .tiers button{padding:9px 0;flex:1;font-size:clamp(12px,3.55vw,16px)}
- .game{grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "grid" "label" "wheel" "foot";grid-template-rows:36px minmax(0,1fr) 48px min(100vw - 70px,38dvh,440px) 48px;height:min(100%,1120px);padding:0;row-gap:4px}
+ .game{grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "grid" "label" "wheel" "foot";grid-template-rows:36px minmax(0,1fr) 48px min(100vw - 70px,37dvh,372px) 48px;height:min(100%,1120px);padding:0;row-gap:4px}
  .score{font-size:14px;justify-content:space-between}
  .grid{margin:6px 0}
  .game-message{font-size:20px}
@@ -498,7 +499,7 @@ noscript img{width:100%;border-radius:28px}
 .preview-stage{position:relative;display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:50px minmax(0,1fr);grid-template-areas:"status label" "board wheel";column-gap:5%;align-self:center;max-height:620px;height:100%;min-height:0;pointer-events:none;user-select:none}
 .preview-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene-board{grid-area:board}
-.scene-play{grid-area:wheel}
+.scene-play{grid-area:wheel;place-self:center;width:min(100%,var(--dial));height:min(100%,var(--dial))}
 .scene-label{grid-area:label;display:grid;place-items:center}
 .scene-label span{background:var(--accent);color:var(--on);font-size:21px;letter-spacing:.065em;line-height:1.25;padding:6px 19px;border-radius:32px}
 .scene-label span:empty{visibility:hidden}
@@ -525,7 +526,7 @@ noscript img{width:100%;border-radius:28px}
  .preview-tiers button{flex:1;padding:9px 0;font-size:clamp(12px,3.55vw,16px)}
 }
 @media(min-height:491px) and (max-aspect-ratio:10/11),(min-height:491px) and (max-width:610px) and (orientation:portrait){
- .preview-stage{grid-template-columns:1fr;grid-template-areas:"status" "board" "label" "wheel";grid-template-rows:var(--stacked-rows,40px minmax(0,1fr) 48px min(36dvh,100vw - 64px,410px));max-height:1120px;gap:var(--stacked-gap,4px)}
+ .preview-stage{grid-template-columns:1fr;grid-template-areas:"status" "board" "label" "wheel";grid-template-rows:var(--stacked-rows,40px minmax(0,1fr) 48px min(37dvh,100vw - 70px,372px));max-height:1120px;gap:var(--stacked-gap,4px)}
  .preview-status{justify-content:space-between;font-size:14px;gap:10px}
  .scene-label span{font-size:19px}
 }

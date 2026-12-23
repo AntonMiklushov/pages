@@ -295,7 +295,7 @@
   function themeSlider() {
     const input=$('#tier'), stops=all('.stops button'), wrap=$('.difficulty');
     let pos=clamp(Math.round(Number(read('colour')??1)),0,3), goal=pos, stop, frame, quiet=false;
-    if(!input) { root.style.setProperty('--h',hues[pos]); return; }
+    if(!input) { root.style.setProperty('--h',hues[pos]); WW.backdrop.tier(pos); return; }
     const draw=sliderGraphic(wrap), label=$('output',wrap);
     function paint(value) {
       pos=clamp(value,0,3);
@@ -307,6 +307,7 @@
       if(stop!=null && !quiet) beat('select',next);
       stop=next;
       root.style.setProperty('--h',hues[stop]);
+      WW.backdrop.tier(stop);
       stops.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===stop));
       label.textContent=stops[stop].textContent;
       input.setAttribute('aria-valuetext',label.textContent);

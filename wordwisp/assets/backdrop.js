@@ -1,8 +1,10 @@
 // The page background: letter wheels and crosswords from real puzzles, at every size, on three
-// depths. The composition fills the window once instead of repeating a tile. GPL-3.0
+// depths. The composition fills the window once instead of repeating a tile. The puzzles come from
+// the chosen difficulty: short words and small grids on Easy, long words and big grids on Expert.
+// GPL-3.0
 'use strict';
 WW.backdrop=(() => {
-  const {$,all,motion,clamp,goo,circle}=WW;
+  const {$,all,motion,clamp,animate,goo,circle}=WW;
   // The farther a layer, the larger, fainter and slower it is. `span` is the diameter in pixels
   // on a large screen, `share` the part of the area that the layer may take.
   const depths=[
@@ -11,7 +13,7 @@ WW.backdrop=(() => {
     {speed:.13,span:[80,124],share:.045}
   ];
   const step=430; // Page travel for one section.
-  let items=[], layers=[], built=null, at=0, order;
+  let items=[], layers=[], built=null, at=0, stage=0, level=1, order;
 
   // The same window always gets the same composition, so a reload does not reshuffle it.
   function random(seed) {
@@ -28,15 +30,22 @@ WW.backdrop=(() => {
     return a;
   };
   function puzzles() {
-    const seen=new Set();
-    return WW.examples[document.documentElement.lang==='ru'?'ru':'en']
-      .flatMap(tier=>[tier.daily,tier.endless,tier.custom,tier.bloom.slice(-1)].flat())
-      .filter(b=>!seen.has(b.wheel) && seen.add(b.wheel));
+    const {daily,endless,custom,bloom}=WW.examples[document.documentElement.lang==='ru'?'ru':'en'][level];
+    return [...daily,...endless,...custom,...bloom.slice(-1)];
+  }
+  // One value for each stop of the page, never the same twice in a row.
+  function stops(low,high,rnd) {
+    const list=[];
+    while(list.length<6) {
+      const next=low+Math.floor(rnd()*(high-low+1));
+      if(high<=low || next!==list.at(-1)) list.push(next);
+    }
+    return n=>list[n%10<6?n%10:10-n%10];
   }
 
   function wheel({wheel:letters,words},size,rnd) {
     const n=letters.length, points=circle(n,103), path=order(n);
-    const long=words.map(w=>w[0]).filter(w=>w.length>=Math.min(4,n-1));
+    const long=words.map(w=>w[0]).filter(w=>w.length>=(n<6?Math.min(4,n-1):Math.max(4,n-3)));
     const word=long[Math.floor(rnd()*long.length)] ?? words[0][0];
     const rest=[...letters];
     for(const c of word) rest.splice(rest.indexOf(c),1);
@@ -45,15 +54,19 @@ WW.backdrop=(() => {
     return {
       html:`<g transform="scale(${size/300}) translate(-150 -150)"><circle class="disc" cx="150" cy="150" r="149"/><path class="trail"/>${text}</g>`,
       start(el) {
-        const trail=$('.trail',el), phase=rnd()*6.3, pace=.75+rnd()*.5, most=word.length-1;
-        let last=-1;
-        return y=>{
-          const length=Math.round(36*(1+(most-1)*(.5-.5*Math.cos(phase+pace*y/270))))/36;
-          if(length===last) return;
-          last=length;
-          const i=Math.floor(length), f=length-i, a=points[path[i]], b=points[path[i+1]];
-          const tip=f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
-          trail.setAttribute('d',goo(points,path.slice(0,i+1),tip,n>7?.86:1));
+        // A trail always comes to rest on a letter. Between two stops it grows or shrinks.
+        const trail=$('.trail',el), letters=stops(2,word.length,rnd);
+        let length=0, from, to;
+        return {
+          aim(stop) { from=length; to=letters(stop); },
+          draw(part) {
+            const next=part<1 ? from+(to-from)*part : to;
+            if(next===length) return;
+            length=next;
+            const i=Math.floor(length), f=length-i, a=points[path[i-1]], b=points[path[i]];
+            const tip=f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
+            trail.setAttribute('d',goo(points,path.slice(0,Math.max(1,i)),tip,n>7?.86:1));
+          }
         };
       }
     };
@@ -81,10 +94,10 @@ WW.backdrop=(() => {
     return {
       html:`<path class="cells" stroke-width="${clamp(box*.045,1,2.6)}" d="${list.map(square).join('')}"/>${groups}`,
       start(el) {
-        const solved=all('.word',el), phase=rnd()*6.3, n=words.length;
-        return y=>{
-          const count=Math.round(n*(.42-.3*Math.cos(phase+y/330)));
-          solved.forEach((g,i)=>g.classList.toggle('on',i<count));
+        const solved=all('.word',el), n=words.length, counts=stops(1,Math.max(1,Math.ceil(n*.7)),rnd);
+        return {
+          aim(stop) { solved.forEach((g,i)=>g.classList.toggle('on',i<counts(stop))); },
+          draw() {}
         };
       }
     };
@@ -122,51 +135,67 @@ WW.backdrop=(() => {
     return placed;
   }
 
-  function build() {
+  // `fade` swaps the puzzles in their places, for a new difficulty.
+  function build(fade=false) {
     const wall=$('#wallpaper');
+    clearTimeout(pending);
     if(!wall) return;
     const width=wall.clientWidth, view=wall.clientHeight;
     const travel=$('.landing')?step*4:Math.max(0,document.documentElement.scrollHeight-innerHeight);
     const slow=Math.min(1,420/(travel*depths[2].speed+1)), height=view+travel*slow*depths[2].speed;
-    const rnd=random(Math.round(width/40)*7+11);
-    const boards=puzzles(), few=mix(boards.filter(b=>b.words.length<7),rnd), many=mix(boards.filter(b=>b.words.length>=7),rnd);
-    let a=0, b=0;
-    items=[];
-    const shapes=compose(width,height,rnd).map(p=>{
-      // Small crosswords stay simple; the others take turns between short and long puzzles.
-      const board=p.depth===2 || (a+b)%2 ? few[a++%few.length] : many[b++%many.length];
-      // The middle, where the text is, stays quieter than the margins.
-      const quiet=width>700 ? .45+.55*clamp((Math.abs(p.x/width-.5)*2-.55)/.4) : 1;
+    // The places depend only on the window, the puzzles in them also on the difficulty.
+    const seed=Math.round(width/40)*7+11, rnd=random(seed*5+level);
+    const boards=puzzles(), decks=[mix(boards,rnd),mix(boards,rnd)], dealt=[0,0];
+    const shapes=compose(width,height,random(seed)).map(p=>{
+      const kind=p.cross?1:0, board=decks[kind][dealt[kind]++%boards.length];
+      // The middle, where the text is, stays quieter than the margins. Large shapes reach into it.
+      const side=(Math.abs(p.x-width/2)-p.r*.4)*2/width;
+      const quiet=width>700 ? .42+.58*clamp((side-.5)/.4) : 1;
       return {...p,quiet,...(p.cross?crossword:wheel)(board,p.size,rnd)};
     });
-    wall.innerHTML=depths.map((_,d)=>`<svg class="depth${d}" style="height:${Math.ceil(height)}px">${shapes.filter(s=>s.depth===d).map(s=>`<g class="shape" opacity="${s.quiet.toFixed(2)}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.tilt.toFixed(1)})">${s.html}</g>`).join('')}</svg>`).join('');
-    layers=all('svg',wall).map((el,d)=>({el,speed:depths[d].speed*slow}));
+    const old=fade && !motion.matches ? layers.map(l=>l.el) : [];
+    if(old.length) all('.old',wall).forEach(el=>el.remove());
+    else wall.replaceChildren();
+    wall.insertAdjacentHTML('beforeend',depths.map((_,d)=>`<svg class="depth${d}" style="height:${Math.ceil(height)}px">${shapes.filter(s=>s.depth===d).map(s=>`<g class="shape" opacity="${s.quiet.toFixed(2)}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.tilt.toFixed(1)})">${s.html}</g>`).join('')}</svg>`).join(''));
+    for(const el of old) {
+      el.classList.add('old');
+      el.animate({opacity:0},{duration:420,easing:'ease-out',fill:'forwards'}).finished.then(()=>el.remove(),()=>{});
+    }
+    layers=all('svg:not(.old)',wall).map((el,d)=>({el,speed:depths[d].speed*slow}));
     const ordered=depths.flatMap((_,d)=>shapes.filter(s=>s.depth===d));
-    items=all('.shape',wall).map((el,i)=>({depth:ordered[i].depth,draw:ordered[i].start(el)}));
+    items=layers.flatMap(l=>all('.shape',l.el)).map((el,i)=>({depth:ordered[i].depth,...ordered[i].start(el)}));
     built={width,view,spare:height-view};
-    paint(at);
+    if(old.length) for(const {el} of layers) animate(el,[{opacity:0},{}],520);
+    slide();
+    cancelAnimationFrame(frame);
+    for(const item of items) { item.aim(stage); item.draw(1); }
   }
   function slide() {
     for(const {el,speed} of layers) el.style.translate='0 '+(-Math.min(at*speed,built.spare)).toFixed(1)+'px';
   }
-  function paint(y) {
-    at=y;
-    slide();
-    for(const {draw} of items) draw(y);
-  }
-  // While the page moves, all layers slide in every frame, but only one of them redraws its shapes.
-  let turn=0, settle;
+  // All layers slide with the page. Halfway to the next section the shapes set off for their next
+  // state, by the clock, so that they never stop between two letters. One layer redraws a frame.
+  let frame;
   function move(y) {
-    if(motion.matches || !built || y===at) return;
+    if(motion.matches || !built) return;
     at=y;
     slide();
-    turn=(turn+1)%layers.length;
-    for(const {depth,draw} of items) if(depth===turn) draw(y);
-    clearTimeout(settle);
-    settle=setTimeout(()=>paint(at),60);
+    const next=Math.round(y/step);
+    if(next===stage) return;
+    stage=next;
+    for(const item of items) item.aim(stage);
+    cancelAnimationFrame(frame);
+    const start=performance.now();
+    let turn=0;
+    frame=requestAnimationFrame(function run(now) {
+      const f=clamp((now-start)/700), part=1-(1-f)**3;
+      turn=(turn+1)%depths.length;
+      for(const item of items) if(f===1 || item.depth===turn) item.draw(part);
+      if(f<1) frame=requestAnimationFrame(run);
+    });
   }
 
-  let timer;
+  let timer, pending;
   window.addEventListener('resize',()=>{
     clearTimeout(timer);
     timer=setTimeout(()=>{
@@ -177,7 +206,14 @@ WW.backdrop=(() => {
   });
   return {
     // `route(n)` gives an order of n wheel slots whose trail never crosses itself.
-    mount(route) { order=route; at=0; build(); },
+    mount(route) { order=route; at=stage=0; build(); },
+    // Wait until the slider rests on a tier for a moment.
+    tier(next) {
+      if(next===level) return;
+      level=next;
+      clearTimeout(pending);
+      if(built) pending=setTimeout(()=>build(true),140);
+    },
     move
   };
 })();
