@@ -125,6 +125,7 @@ WW.preview=(()=>{
     observer.observe(stage);
     const theme=matchMedia('(prefers-color-scheme:dark)');
     theme.addEventListener('change',measure,{signal});
+    document.addEventListener('ww-dark',measure,{signal});
     function disc(x,y,r,color) {
       ctx.fillStyle=color;
       ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();

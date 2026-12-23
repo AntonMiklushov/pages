@@ -141,7 +141,6 @@
     async function go(i,focus=false) {
       if(turning || busy || i===at || !steps[i]) return;
       turning=true;
-      menu(false);
       const dir=Math.sign(i-at);
       const leaving=motion.matches?[]:[main,footer].map(el=>el.animate([{opacity:1,scale:1},{opacity:0,scale:.95}],{duration:170,easing:'ease-in',fill:'forwards'}));
       await Promise.all(leaving.map(a=>a.finished));
@@ -547,7 +546,6 @@
       beat();
     };
     if($('.landing')) {
-      $('.menu').onclick=()=>menu($('.menu').getAttribute('aria-expanded')!=='true');
       sample();
       showShot=gallery();
       WW.daily.mount(mounted.signal);
@@ -568,10 +566,6 @@
   function inside(d,e) {
     const r=d.getBoundingClientRect();
     return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
-  }
-  function menu(open) {
-    $('.menu')?.setAttribute('aria-expanded',open);
-    $('nav')?.classList.toggle('open',open);
   }
   function dismiss(dialog) {
     if(dialog.id==='daily' && location.hash==='#daily') {
@@ -711,7 +705,6 @@
   }
   WW.open=openDialog;
   document.addEventListener('click',e=>{
-    if(!e.target.closest('.menu')) menu(false);
     const a=e.target.closest('a,button');
     if(!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if(!a.matches('.sound,.glyph,.shuffle,.submit,.game-message,.stops button')) beat(a.matches('.close')?'close':'tap');
@@ -736,7 +729,6 @@
     }
   });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') menu(false);
     if(busy || !deck || $('dialog[open]') || deck.key(e)) return;
     if(deck.id==='main') hero.key(e);
   });

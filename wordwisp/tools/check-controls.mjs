@@ -79,8 +79,9 @@ export async function checkControls(page) {
   // Two consecutive visits to the same section must not replay a fixed layout.
   let last;
   for (let i = 0; i < 2; i++) {
-    await page.click('.menu');
-    await page.click('nav a[href="#modes"]');
+    // On a phone the section links show only while the keyboard is on them.
+    await page.focus('nav a[href="#modes"]');
+    await page.keyboard.press('Enter');
     await page.waitForSelector('.ring span');
     const slots = await page.locator('.ring span').evaluateAll(nodes =>
       nodes.map(n => [n.style.left, n.style.top]));
@@ -168,6 +169,14 @@ export async function checkControls(page) {
   await page.click('#daily .close');
   await page.waitForSelector('#daily', {state:'hidden'});
   assert.equal(await page.inputValue('#tier'), '0');
+
+  // Dark Reader marks the root element. The page answers with its own dark theme and the lock.
+  await page.emulateMedia({colorScheme:'light', reducedMotion:'reduce'});
+  const paper = () => page.evaluate(() => Number(getComputedStyle(document.body).backgroundColor.match(/[\d.]+/)[0]));
+  assert.ok(await paper() > .9);
+  await page.evaluate(() => document.documentElement.setAttribute('data-darkreader-mode', 'dynamic'));
+  await page.waitForSelector('meta[name=darkreader-lock]', {state:'attached'});
+  assert.ok(await paper() < .3);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -177,6 +186,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const page = await browser.newPage({viewport:{width:370,height:809},hasTouch:true,colorScheme:'dark',reducedMotion:'no-preference'});
     await page.goto(new URL('/ru/wordwisp/', process.argv[2]).href);
     await checkControls(page);
-    console.log('Slider bounds, wheel input, navigation, mode previews, section turns, Back and shared difficulty passed.');
+    console.log('Slider bounds, wheel input, navigation, mode previews, section turns, Back, shared difficulty and Dark Reader passed.');
   } finally { await browser.close(); }
 }
