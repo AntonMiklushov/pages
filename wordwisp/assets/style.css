@@ -74,8 +74,6 @@ button:not(:disabled):active,a:active{transform:scale(.965)}
 nav{gap:clamp(22px,3vw,46px);margin-left:-3%;font-size:16px}
 nav a{padding:10px 0}
 nav a[aria-current]{color:var(--link);text-decoration:underline 2px;text-underline-offset:8px}
-nav .go{display:flex;align-items:center;justify-content:center;gap:7px}
-nav .go .icon{width:15px;height:15px}
 .tools,.paging{gap:10px}
 .round,.expand{width:46px;height:46px;justify-content:center;border-radius:50%;background:var(--float)}
 .locale{width:auto;gap:8px;font-size:16px;font-weight:500;padding:0 17px;border-radius:40px}
@@ -171,6 +169,11 @@ footer a:last-child{margin-left:auto}
 .prose ul{padding-left:24px}
 .prose li+li{margin-top:12px}
 .prose a{text-decoration:underline;text-underline-offset:4px}
+/* The Licences page of the app: PagesScreen.kt, NoticesBody. The texts keep their line breaks. */
+.licences>p{margin-top:14px}
+.licences h2{font-size:clamp(20px,2.4vw,24px);font-weight:600;letter-spacing:-.02em;margin-top:44px}
+.licences div p{color:var(--ink);font-size:16px;line-height:1.55;margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
+.licences div a{color:var(--link)}
 html:has(dialog[open]){overflow:hidden}
 dialog{background:var(--bg);color:var(--ink);padding:32px;border:0;max-width:min(92vw,460px);max-height:92dvh;border-radius:32px;overscroll-behavior:contain}
 dialog::backdrop{background:rgb(16 24 31 / .36);backdrop-filter:blur(8px)}
@@ -308,7 +311,7 @@ figcaption{margin-top:14px;color:white}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
-:root:not(.js) :is(.sound,.difficulty,.demo .wheel,.prompt,.paging,.daily-link,nav a[href="#daily"],.expand){display:none!important}
+:root:not(.js) :is(.sound,.difficulty,.demo .wheel,.prompt,.paging,.daily-link,.expand){display:none!important}
 noscript img{width:100%;border-radius:28px}
 
 /* GameScreen.kt. The board and the wheel each get a bounded play area. */

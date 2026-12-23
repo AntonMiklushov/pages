@@ -742,7 +742,7 @@
       return;
     }
     const target=all('nav a').find(a=>a.hash===location.hash);
-    navigate(new URL(location.href),target?.dataset.word || (location.pathname.includes('/privacy/')?t('Приватность','Privacy'):'wordwisp'),false);
+    navigate(new URL(location.href),target?.dataset.word || (location.pathname.includes('/privacy/')?t('Приватность','Privacy'):location.pathname.includes('/licences/')?t('Лицензии','Licences'):'wordwisp'),false);
   });
   // Scroll restoration is manual for the page transitions, so a reload has to be handled here.
   window.addEventListener('pagehide',()=>{

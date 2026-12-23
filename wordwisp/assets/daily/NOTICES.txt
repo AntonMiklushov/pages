@@ -657,7 +657,8 @@ ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SO
 
 The name of Princeton University or Princeton may not be used in advertising or publicity pertaining to distribution of the software and/or database.  Title to copyright in this software, database and any associated documentation shall at all times remain with Princeton University and LICENSEE agrees to preserve same.
 
-Web adaptation, 2026. Generator, dictionary and interface based on Wordwisp v0.7.4.
+# Web adaptation
+Adapted in 2026. Generator, dictionary and interface based on Wordwisp v0.7.4.
 Engine source: https://github.com/AntonMiklushov/wordwisp/tree/a80674241c816126fa3f2c80d90d979ddaefbcf1/engine/src/main/kotlin/com/miklushov/wordwisp/engine
 Browser source and build instructions: /wordwisp/tools/Browser.kt and /wordwisp/tools/build-engine.py
 GPL-3.0: /wordwisp/assets/daily/LICENSE.txt
