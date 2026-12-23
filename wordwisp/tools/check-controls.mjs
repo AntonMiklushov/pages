@@ -133,6 +133,24 @@ export async function checkControls(page) {
     await page.waitForSelector('#preview', {state:'hidden'});
     assert.deepEqual(await saves(), original);
   }
+
+  // Back closes an overlay without leaving the page.
+  const url = page.url();
+  await page.click('[data-preview=bloom]');
+  await page.waitForSelector('#preview[open]');
+  await page.goBack();
+  await page.waitForSelector('#preview', {state:'hidden'});
+  assert.equal(page.url(), url);
+
+  // The page slider and the Daily share one difficulty.
+  await page.locator('#tier').press('End');
+  await page.click('.daily-link');
+  await page.waitForSelector('#daily .matrix');
+  assert.equal(await page.getAttribute('#daily .tiers [data-tier="3"]', 'aria-pressed'), 'true');
+  await page.click('#daily .tiers [data-tier="0"]');
+  await page.click('#daily .close');
+  await page.waitForSelector('#daily', {state:'hidden'});
+  assert.equal(await page.inputValue('#tier'), '0');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -142,6 +160,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const page = await browser.newPage({viewport:{width:370,height:809},hasTouch:true,colorScheme:'dark',reducedMotion:'no-preference'});
     await page.goto(new URL('/ru/wordwisp/', process.argv[2]).href);
     await checkControls(page);
-    console.log('Slider bounds, wheel input, navigation and mode previews passed.');
+    console.log('Slider bounds, wheel input, navigation, mode previews, Back and shared difficulty passed.');
   } finally { await browser.close(); }
 }

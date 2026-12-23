@@ -17,13 +17,13 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://miklushov.com/wordwisp/assets/img/en-feature.jpg">
   <link rel="icon" href="/wordwisp/assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=v074">
+  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=exam1">
   <script defer src="/wordwisp/assets/ink.js?v=v074"></script>
   <script defer src="/wordwisp/assets/wheel.js?v=v074"></script>
   <script defer src="/wordwisp/assets/examples.js?v=show3"></script>
-  <script defer src="/wordwisp/assets/preview.js?v=v074"></script>
-  <script defer src="/wordwisp/assets/wordwisp.js?v=v074"></script>
-  <script defer src="/wordwisp/assets/daily.js?v=v074"></script>
+  <script defer src="/wordwisp/assets/preview.js?v=exam1"></script>
+  <script defer src="/wordwisp/assets/wordwisp.js?v=exam1"></script>
+  <script defer src="/wordwisp/assets/daily.js?v=exam1"></script>
 </head>
 <body class="landing">
   <a class="skip" href="#main">Skip to content</a>
@@ -31,7 +31,7 @@
   <header class="top">
     <div class="wrap bar">
       <a class="brand" data-word="wordwisp" href="#main"><span class="mark"></span>wordwisp</a>
-      <nav id="sections" aria-label="Sections"><a href="#daily" data-word="Daily">Daily</a><a href="#modes" data-word="Modes">Modes</a><a href="#shots" data-word="Screenshots">Screenshots</a><a href="#facts" data-word="About">About</a></nav>
+      <nav id="sections" aria-label="Sections"><a class="go" href="#daily" data-word="Daily"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Play</a><a href="#modes" data-word="Modes">Modes</a><a href="#shots" data-word="Screenshots">Screenshots</a><a href="#facts" data-word="About">About</a></nav>
       <div class="tools">
         <button type="button" class="round sound" aria-label="Sound" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#sound"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#mute"/></svg></button>
         <a class="round locale" href="/ru/wordwisp/" data-word="Русский" hreflang="ru" lang="ru" aria-label="Русский"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#globe"/></svg>RU</a>
@@ -49,11 +49,11 @@
           <a href="#daily" data-word="Daily" class="btn primary daily-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Play daily</a>
           <a class="btn secondary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Download APK</a>
         </div>
-        <div class="difficulty" title="Changes the page colours" role="group" aria-label="Difficulty">
+        <div class="difficulty" title="Sets the Daily’s difficulty and the page colours" role="group" aria-label="Difficulty">
           <div class="level-cap"><span>Difficulty</span><output for="tier">Medium</output></div>
           <div class="track">
             <svg class="rail" aria-hidden="true"></svg>
-            <input id="tier" type="range" min="0" max="3" value="1" step="0.01" aria-label="Page colour by difficulty" aria-valuetext="Medium">
+            <input id="tier" type="range" min="0" max="3" value="1" step="0.01" aria-label="Daily difficulty" aria-valuetext="Medium">
           </div>
           <div class="stops"><button type="button" data-tier="0" aria-pressed="false">Easy</button><button type="button" data-tier="1" aria-pressed="true">Medium</button><button type="button" data-tier="2" aria-pressed="false">Hard</button><button type="button" data-tier="3" aria-pressed="false">Expert</button></div>
         </div>
@@ -72,10 +72,10 @@
       <div class="wrap reveal">
         <h2 id="modes">Game modes</h2>
         <div class="tiles">
-          <article class="tile mode"><a href="#modes" data-preview="daily" data-word="Daily" aria-label="Daily · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="2" width="5.5" height="5.5" rx="1.4"/><rect x="2" y="16" width="5.5" height="5.5" rx="1.4"/></svg><h3>Daily</h3><p>Four new crosswords every day. Reveal one letter in each puzzle.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg></span></a></article>
-          <article class="tile mode"><a href="#modes" data-preview="endless" data-word="Endless levels" aria-label="Endless levels · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9.5 8.8 8.2 7.8 6.3 7.8C3.9 7.8 2 9.7 2 12C2 14.3 3.9 16.2 6.3 16.2C8.2 16.2 9.5 15.2 12 12C14.5 8.8 15.8 7.8 17.7 7.8C20.1 7.8 22 9.7 22 12C22 14.3 20.1 16.2 17.7 16.2C15.8 16.2 14.5 15.2 12 12Z"/></svg><h3>Endless levels</h3><p>Generated crosswords that never run out.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg></span></a></article>
-          <article class="tile mode"><a href="#modes" data-preview="bloom" data-word="Bloom" aria-label="Bloom · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="15" r="5.8"/><circle cx="16.3" cy="15.8" r="4.7"/><circle cx="14" cy="6.4" r="4.2"/><path d="M7 9.3C9 9 10 7 10 6L17.8 6C17.8 9 17.4 10.6 19 12L15 20C12 18 10 20.8 7 20Z"/></svg><h3>Bloom</h3><p>A race against the clock. Each cleared board grows or reshapes, and at the end you see the words you missed.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg></span></a></article>
-          <article class="tile mode"><a href="#modes" data-preview="custom" data-word="Custom grid" aria-label="Custom grid · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="10" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="17" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="10" width="5.5" height="5.5" rx="1.4"/></svg><h3>Custom grid</h3><p>Draw your own crossword shape and share the puzzle as a short code.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg></span></a></article>
+          <article class="tile mode"><a href="#modes" data-preview="daily" data-word="Daily" aria-label="Daily · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="9" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="2" width="5.5" height="5.5" rx="1.4"/><rect x="2" y="16" width="5.5" height="5.5" rx="1.4"/></svg><h3>Daily</h3><p>Four new crosswords every day. Reveal one letter in each puzzle.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Demo</span></a></article>
+          <article class="tile mode"><a href="#modes" data-preview="endless" data-word="Endless levels" aria-label="Endless levels · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9.5 8.8 8.2 7.8 6.3 7.8C3.9 7.8 2 9.7 2 12C2 14.3 3.9 16.2 6.3 16.2C8.2 16.2 9.5 15.2 12 12C14.5 8.8 15.8 7.8 17.7 7.8C20.1 7.8 22 9.7 22 12C22 14.3 20.1 16.2 17.7 16.2C15.8 16.2 14.5 15.2 12 12Z"/></svg><h3>Endless levels</h3><p>Generated crosswords that never run out.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Demo</span></a></article>
+          <article class="tile mode"><a href="#modes" data-preview="bloom" data-word="Bloom" aria-label="Bloom · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="15" r="5.8"/><circle cx="16.3" cy="15.8" r="4.7"/><circle cx="14" cy="6.4" r="4.2"/><path d="M7 9.3C9 9 10 7 10 6L17.8 6C17.8 9 17.4 10.6 19 12L15 20C12 18 10 20.8 7 20Z"/></svg><h3>Bloom</h3><p>A race against the clock. Each cleared board grows or reshapes, and at the end you see the words you missed.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Demo</span></a></article>
+          <article class="tile mode"><a href="#modes" data-preview="custom" data-word="Custom grid" aria-label="Custom grid · Watch gameplay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="10" width="5.5" height="5.5" rx="1.4"/><rect x="9" y="17" width="5.5" height="5.5" rx="1.4"/><rect x="16" y="10" width="5.5" height="5.5" rx="1.4"/></svg><h3>Custom grid</h3><p>Draw your own crossword shape and share the puzzle as a short code.</p><span class="expand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Demo</span></a></article>
         </div>
       </div>
     </section>
@@ -84,13 +84,13 @@
         <h2 id="shots">Screenshots</h2>
         <div class="paging"><button type="button" class="round prev" aria-label="Previous"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#back"/></svg></button><button type="button" class="round next" aria-label="Next"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#next"/></svg></button></div>
       </div>
-      <div class="strip" tabindex="0" role="region" aria-labelledby="shots">
-        <a href="/wordwisp/assets/img/en-01-home.jpg" data-shot="0"><picture><source srcset="/wordwisp/assets/img/en-01-home.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-01-home.jpg" width="540" height="960" alt="Home screen"></picture><span>Home screen</span></a>
-        <a href="/wordwisp/assets/img/en-02-puzzle.jpg" data-shot="1"><picture><source srcset="/wordwisp/assets/img/en-02-puzzle.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-02-puzzle.jpg" width="540" height="960" alt="Crossword puzzle"></picture><span>Crossword puzzle</span></a>
-        <a href="/wordwisp/assets/img/en-03-bloom.jpg" data-shot="2"><picture><source srcset="/wordwisp/assets/img/en-03-bloom.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-03-bloom.jpg" width="540" height="960" alt="Bloom board"></picture><span>Bloom board</span></a>
-        <a href="/wordwisp/assets/img/en-04-bloom-result.jpg" data-shot="3"><picture><source srcset="/wordwisp/assets/img/en-04-bloom-result.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-04-bloom-result.jpg" width="540" height="960" alt="Bloom result"></picture><span>Bloom result</span></a>
-        <a href="/wordwisp/assets/img/en-05-custom-grid.jpg" data-shot="4"><picture><source srcset="/wordwisp/assets/img/en-05-custom-grid.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-05-custom-grid.jpg" width="540" height="960" alt="Custom grid editor"></picture><span>Custom grid editor</span></a>
-        <a href="/wordwisp/assets/img/en-06-result.jpg" data-shot="5"><picture><source srcset="/wordwisp/assets/img/en-06-result.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-06-result.jpg" width="540" height="960" alt="Puzzle result"></picture><span>Puzzle result</span></a>
+      <div class="strip" tabindex="0" role="group" aria-labelledby="shots">
+        <a href="/wordwisp/assets/img/en-01-home.jpg" data-shot="0"><picture><source srcset="/wordwisp/assets/img/en-01-home.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-01-home.jpg" width="540" height="960" alt=""></picture><span>Home screen</span></a>
+        <a href="/wordwisp/assets/img/en-02-puzzle.jpg" data-shot="1"><picture><source srcset="/wordwisp/assets/img/en-02-puzzle.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-02-puzzle.jpg" width="540" height="960" alt=""></picture><span>Crossword puzzle</span></a>
+        <a href="/wordwisp/assets/img/en-03-bloom.jpg" data-shot="2"><picture><source srcset="/wordwisp/assets/img/en-03-bloom.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-03-bloom.jpg" width="540" height="960" alt=""></picture><span>Bloom board</span></a>
+        <a href="/wordwisp/assets/img/en-04-bloom-result.jpg" data-shot="3"><picture><source srcset="/wordwisp/assets/img/en-04-bloom-result.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-04-bloom-result.jpg" width="540" height="960" alt=""></picture><span>Bloom result</span></a>
+        <a href="/wordwisp/assets/img/en-05-custom-grid.jpg" data-shot="4"><picture><source srcset="/wordwisp/assets/img/en-05-custom-grid.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-05-custom-grid.jpg" width="540" height="960" alt=""></picture><span>Custom grid editor</span></a>
+        <a href="/wordwisp/assets/img/en-06-result.jpg" data-shot="5"><picture><source srcset="/wordwisp/assets/img/en-06-result.webp" type="image/webp"><img loading="lazy" src="/wordwisp/assets/img/en-06-result.jpg" width="540" height="960" alt=""></picture><span>Puzzle result</span></a>
       </div>
     </section>
     <section class="about wrap reveal" aria-labelledby="facts">
@@ -103,9 +103,11 @@
       </div>
       <div class="download">
         <span class="mark"></span><h3>wordwisp</h3>
-        <p>Android · v0.7.4 · GPL-3.0</p>
+        <p>Android 8.0 or later · 5.5 MB<br>v0.7.4 · GPL-3.0</p>
         <a class="btn primary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Download APK</a>
-        <a class="release" href="https://github.com/AntonMiklushov/wordwisp/releases/latest">Latest release on GitHub</a>
+        <p class="how">Open the downloaded file. If Android asks, allow your browser to install apps.</p>
+        <a class="release" href="https://github.com/AntonMiklushov/wordwisp/releases/latest"><svg class="qr" aria-hidden="true"><use href="/wordwisp/assets/qr.svg#github"/></svg><span>Latest release on GitHub<small>Scan to open it on your phone</small></span></a>
+        <!-- Google Play: build the code with tools/build-qr.mjs, then copy the .release link above with #play. -->
         <small>Google Play and F-Droid coming soon</small>
       </div>
     </section>
@@ -142,10 +144,10 @@
           </button>
         </div>
         <div class="game-foot"><button class="clear">Clear</button><button class="submit">Check word</button></div>
-        <div class="result" role="status" hidden><h3>Puzzle complete!</h3><button class="btn primary again">Play again</button></div>
+        <div class="result" hidden><h3>Puzzle complete!</h3><button type="button" class="btn primary onward"></button><div class="after"><button type="button" class="btn secondary share">Share</button><a class="btn secondary apk" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Download APK</a></div><button type="button" class="again">Start over</button></div>
       </div>
       <div class="error" hidden><p>Could not load the daily.</p><button class="btn primary retry">Try again</button></div>
-      <div class="loading" role="status">Preparing crossword…</div>
+      <div class="loading"><p role="status">Preparing crossword…</p><progress max="1" value="0" aria-label="Preparing crossword…"></progress></div>
     </dialog>
     <dialog id="preview" aria-labelledby="preview-title">
       <div class="preview-head">

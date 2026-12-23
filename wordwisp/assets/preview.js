@@ -108,7 +108,7 @@ WW.preview=(()=>{
       ctx.textAlign='center';
       ctx.lineJoin='round';
       const style=getComputedStyle(dialog);
-      colors=Object.fromEntries(['ink','accent','on','surface','outline','strong','wash','bg'].map(k=>[k,style.getPropertyValue('--'+k)]));
+      colors=Object.fromEntries(['ink','accent','on','surface','outline','strong','wash','bg','rim'].map(k=>[k,style.getPropertyValue('--'+k)]));
       for(const scene of movie.scenes) {
         const xs=scene.tiles.map(c=>c.x),ys=scene.tiles.map(c=>c.y);
         const x0=Math.min(...xs),y0=Math.min(...ys);
@@ -205,7 +205,11 @@ WW.preview=(()=>{
         const reach=1-smooth((ms-move.end)/280);
         if(reach>0) {
           ctx.fillStyle=colors.accent;
-          ctx.fill(new Path2D(goo(points,active,tip,1,reach)));
+          const trail=new Path2D(goo(points,active,tip,1,reach));
+          ctx.strokeStyle=colors.rim;
+          ctx.lineWidth=3;
+          ctx.stroke(trail);
+          ctx.fill(trail);
         }
         if(tip && Math.hypot(tip.x-b.x,tip.y-b.y)<20) active.push(move.order[i+1]);
         if(reach<.6) active=[];

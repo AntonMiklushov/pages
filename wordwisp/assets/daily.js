@@ -16,9 +16,18 @@ WW.daily = (() => {
     const buttons=all('.tiers button',dialog);
     const title=$('#daily-title').textContent;
     let worker, sequence=0, version=0, timer, definitions;
-    let day, key, words, cells, found, bonuses, hinted, picking=false;
-    let tier=Number(read('dailyTier')??1);
-    if(!Number.isInteger(tier) || tier<0 || tier>3) tier=1;
+    let day, key, words, cells, found, bonuses, hinted, won, picking=false;
+    let tier=WW.tier.get();
+    const names=buttons.map(b=>b.textContent), bar=$('.loading progress',dialog);
+    const onward=$('.onward',game), share=$('.share',game), solved=$('.result h3',game).textContent;
+    // The board in words for screen readers, and one line for what has just changed.
+    const live=document.createElement('p'), list=document.createElement('ul');
+    live.className=list.className='sr';
+    live.setAttribute('role','status');
+    list.setAttribute('aria-label',t('Слова кроссворда','Crossword words'));
+    grid.setAttribute('role','group');
+    grid.setAttribute('aria-label',t('Кроссворд','Crossword'));
+    grid.after(live,list);
     const queue=new Map();
     function dispose() {
       worker?.terminate();
@@ -30,9 +39,10 @@ WW.daily = (() => {
     function ask(data) {
       return new Promise((resolve,reject)=>{
         if(!worker) {
-          worker=new Worker(base+'worker.js');
+          worker=new Worker(base+'worker.js?v=2');
           worker.onerror=dispose;
-          worker.onmessage=({data:{id,value,error}})=>{
+          worker.onmessage=({data:{id,value,error,progress}})=>{
+            if(progress!=null) { bar.value=progress; return; }
             const task=queue.get(id);
             if(!task) return;
             queue.delete(id);
@@ -76,8 +86,7 @@ WW.daily = (() => {
           if(def) entry.append(' '+def.body);
         });
       }
-      extras.showModal();
-      animate(extras,[{opacity:0,scale:.94},{opacity:1,scale:1}]);
+      WW.open(extras);
     }
     bonus.onclick=()=>details([...bonuses],t('Бонусные слова','Bonus words'));
     function makeGrid(entries) {
@@ -95,7 +104,7 @@ WW.daily = (() => {
             node.disabled=true;
             node.style.gridArea=(y+1)+' / '+(x+1);
             matrix.append(node);
-            cells.set(id,{id,node,letter,across:[],delay:(x+y)*21});
+            cells.set(id,{id,node,letter,x,y,across:[],delay:(x+y)*21});
             node.onclick=()=>{
               if(picking) {
                 if(hinted!=null || node.textContent || wheel.locked) return;
@@ -116,6 +125,23 @@ WW.daily = (() => {
         });
       }
       grid.replaceChildren(matrix);
+      const all=[...cells.values()], left=Math.min(...all.map(c=>c.x)), top=Math.min(...all.map(c=>c.y));
+      for(const cell of all) cell.place=t('ряд ','row ')+(cell.y-top+1)+t(', столбец ',', column ')+(cell.x-left+1);
+    }
+    function describe() {
+      const blank=t('пусто','blank');
+      for(const {node,place} of cells.values()) {
+        const letter=node.textContent;
+        node.setAttribute('aria-label',(picking && !letter?t('Открыть букву: ','Reveal letter: '):'')+place+
+          (picking && !letter?'':', '+(letter||blank)));
+      }
+      list.replaceChildren(...words.map(({word,dir,tiles})=>{
+        const row=document.createElement('li');
+        row.textContent=(dir?t('По вертикали, ','Down, '):t('По горизонтали, ','Across, '))+tiles[0].place+
+          t(', букв: ',', letters: ')+tiles.length+'. '+
+          (found.has(word)?word:tiles.map(({node})=>node.textContent||blank).join(', '));
+        return row;
+      }));
     }
     // Give small cells the extra half-cell touch tolerance used by the app.
     grid.onclick=e=>{
@@ -136,15 +162,17 @@ WW.daily = (() => {
       for(const {node} of cells.values()) {
         if(node.textContent) continue;
         node.disabled=!active;
-        node.setAttribute('aria-label',t('Открыть букву','Reveal letter'));
       }
+      describe();
       message.disabled=true;
       message.textContent=active?t('Выберите клетку','Choose a cell'):'';
     }
-    hint.onclick=()=>{
+    hint.onclick=e=>{
       if(wheel.locked || hinted!=null) return;
       wheel.reset();
       pick(!picking);
+      // From the keyboard, go straight to the cells.
+      if(picking && !e.detail) [...cells.values()].find(({node})=>!node.disabled)?.node.focus();
     };
     function render(flight=null,usedHint=false) {
       const open=new Set(words.filter(w=>found.has(w.word)).flatMap(w=>w.tiles));
@@ -163,7 +191,6 @@ WW.daily = (() => {
       for(const cell of open) {
         const {node,letter}=cell;
         if(node.textContent) continue;
-        node.removeAttribute('aria-label');
         node.disabled=node.classList.contains('hinted');
         node.textContent=letter.toUpperCase();
         if(flight&&!motion.matches) {
@@ -185,14 +212,19 @@ WW.daily = (() => {
       count.textContent=found.size+' / '+words.length;
       bonus.disabled=!bonuses.size;
       bonus.textContent=t('Бонусы','Bonus')+' +'+bonuses.size;
-      const won=found.size===words.length;
+      describe();
+      const complete=found.size===words.length;
+      won||=complete;
       if(found.size || hinted!=null || bonuses.size || read(key)?.day===day)
-        save(key,{day,hinted,found:[...found],bonuses:[...bonuses]});
-      if(won) {
+        save(key,{day,hinted,won,found:[...found],bonuses:[...bonuses]});
+      if(usedHint) live.textContent=t('Открыта буква ','Revealed ')+chosen.letter+', '+chosen.place;
+      if(complete) {
         wheel.locked=true;
         const show=()=>{
           game.classList.add('won');
+          finish();
           $('.result',game).hidden=false;
+          if(flight || usedHint) (onward.hidden?share:onward).focus({preventScroll:true});
           animate($('.result',game),[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0'}],420);
           if(flight || usedHint) {
             beat('win');
@@ -207,8 +239,36 @@ WW.daily = (() => {
           exit.finished.then(()=>{if(version===current) show();});
         } else show();
       }
-      return won;
+      return complete;
     }
+    // Offer the next difficulty that is not solved today, easier ones last.
+    function finish() {
+      const next=[1,2,3].map(n=>(tier+n)%4).find(i=>{
+        const past=read('player.'+lang+'.'+i);
+        return past?.day!==day || !past.won;
+      });
+      onward.hidden=next==null;
+      if(next!=null) onward.textContent=t('Дальше: ','Next: ')+names[next];
+      onward.onclick=()=>start(next);
+      $('.result h3',game).textContent=next==null?t('Все дейлики на сегодня пройдены!','All of today’s Dailies complete!'):solved;
+      $('.result .apk',game).classList.toggle('primary',next==null);
+      live.textContent=$('.result h3',game).textContent;
+    }
+    share.onclick=async()=>{
+      const chosen=cells.get(hinted);
+      const text='Wordwisp · '+$('#daily-title').textContent+' · '+names[tier]+'\n'+
+        words.map(w=>w.tiles.includes(chosen)?'🟨':'🟩').join('')+(bonuses.size?'  '+t('Бонусы','Bonus')+' +'+bonuses.size:'')+
+        '\n'+location.origin+location.pathname+'#daily';
+      try {
+        if(navigator.share) { await navigator.share({text}); return; }
+        await navigator.clipboard.writeText(text);
+        share.textContent=t('Скопировано','Copied');
+      } catch(error) {
+        if(error.name==='AbortError') return;
+        share.textContent=t('Не получилось','Could not share');
+      }
+      setTimeout(()=>share.textContent=t('Поделиться','Share'),1800);
+    };
     function draft(value) {
       if(value && picking) pick(false);
       if(!wheel.locked) clearTimeout(timer);
@@ -235,6 +295,7 @@ WW.daily = (() => {
           found.add(word);
           const win=render(words.find(w=>w.word===word));
           animate(count,[{scale:1.2},{scale:1}]);
+          if(!win) live.textContent=word+'. '+t('Найдено слов: ','Words found: ')+found.size+t(' из ',' of ')+words.length;
           wheel.reset();
           if(win) return;
         } else {
@@ -268,10 +329,10 @@ WW.daily = (() => {
       clearTimeout(timer);
       wheel.locked=true;
       tier=next;
-      save('dailyTier',tier);
+      WW.tier.set(tier);
       day=today();
       key='player.'+lang+'.'+tier;
-      $('#daily-title').textContent=title+' №'+(day+1);
+      $('#daily-title').textContent=title+t(' №',' #')+(day+1);
       const date=new Date();
       $('.date',game).textContent=date.toLocaleDateString(lang,{day:'numeric',month:'long'});
       dialog.style.setProperty('--h',hues[tier]);
@@ -286,6 +347,8 @@ WW.daily = (() => {
         leaving=null;
         const progress=read(key);
         const resume=!replay && progress?.day===day;
+        won=progress?.day===day && !!progress.won;
+        live.textContent='';
         words=board.words;
         found=new Set(resume?words.filter(w=>progress.found?.includes(w.word)).map(w=>w.word):[]);
         bonuses=new Set(resume?progress.bonuses:[]);
@@ -314,7 +377,7 @@ WW.daily = (() => {
       for(const {node,delay} of cells.values()) animate(node,[{opacity:0,scale:.6},{opacity:1,scale:1}],265,delay);
       animate(playSpace,[{translate:'0 65dvh',opacity:0},{translate:'0',opacity:1}],405);
     };
-    prepare=()=>start();
+    prepare=()=>start(WW.tier.get());
     buttons.forEach((b,i)=>b.onclick=()=>{if(i!==tier || today()!==day) start(i);});
     $('.again',game).onclick=()=>start(tier,true);
     $('.retry',dialog).onclick=()=>start();

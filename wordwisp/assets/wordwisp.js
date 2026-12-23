@@ -112,7 +112,7 @@
     for(const id of ['modes','shots','facts']) {
       if($('#'+id).getBoundingClientRect().top<innerHeight*.44) active='#'+id;
     }
-    all('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash===active));
+    all('nav a').forEach(a=>{if(a.hash===active) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');});
   }
   let scrollFrame;
   window.addEventListener('scroll',()=>{
@@ -174,7 +174,7 @@
   }
   function themeSlider() {
     const input=$('#tier'), stops=all('.stops button'), wrap=$('.difficulty');
-    let pos=clamp(Math.round(Number(read('colour')??1)),0,3), stop, frame;
+    let pos=clamp(Math.round(Number(read('colour')??1)),0,3), goal=pos, stop, frame, quiet=false;
     if(!input) { root.style.setProperty('--h',hues[pos]); return; }
     const draw=sliderGraphic(wrap), label=$('output',wrap);
     function paint(value) {
@@ -184,7 +184,7 @@
       // palette, an announcement and a sound.
       const next=Math.round(pos);
       if(next===stop) return;
-      if(stop!=null) beat('select',next);
+      if(stop!=null && !quiet) beat('select',next);
       stop=next;
       root.style.setProperty('--h',hues[stop]);
       stops.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===stop));
@@ -195,6 +195,7 @@
       cancelAnimationFrame(frame);
       frame=null;
       const start=performance.now(), from=pos;
+      goal=next;
       save('colour',next);
       input.value=next;
       if(motion.matches || from===next) { paint(next); return; }
@@ -211,6 +212,18 @@
     }
     input.value=pos;
     paint(pos);
+    // The slider and the Daily share one difficulty. A tier picked in the Daily lands here silently.
+    WW.tier={get:()=>goal,set(next) {
+      if(next===goal && next===pos) return;
+      cancelAnimationFrame(frame);
+      frame=null;
+      goal=next;
+      save('colour',next);
+      input.value=next;
+      quiet=true;
+      paint(next);
+      quiet=false;
+    }};
     // A second drag can catch the spring before it reaches its stop.
     // Align the native hit target once, then let the range own the drag.
     input.onpointerdown=e=>{
@@ -226,6 +239,7 @@
     input.oninput=()=>{
       cancelAnimationFrame(frame);
       frame=null;
+      goal=Math.round(input.valueAsNumber);
       paint(input.valueAsNumber);
     };
     input.onchange=()=>settle(Math.round(input.valueAsNumber));
@@ -345,10 +359,14 @@
     animate(answer,[{translate:'0 28px',opacity:0},{translate:'0',opacity:1}],440);
     animate($('.demo .prompt'),[{translate:'0 32px',opacity:0},{translate:'0',opacity:1}],435,135);
     $('.help').onclick=()=>openDialog($('#guide'));
-    $('.try').onclick=()=>{ closeDialog($('#guide')); if(!hero.locked) hero.reset(); };
+    $('.try').onclick=()=>{ dismiss($('#guide')); if(!hero.locked) hero.reset(); };
   }
+  // Every overlay has a history entry, so that Back closes it instead of leaving the page.
+  // The Daily has its own address and gets its entry in navigate().
   function openDialog(dialog) {
     dialog.showModal();
+    if(dialog.id!=='daily' && history.state?.overlay!==dialog.id)
+      history.pushState({...history.state,overlay:dialog.id},'');
     animate(dialog,[{opacity:0,translate:'0 14px',scale:.97},{opacity:1,translate:'0',scale:1}],300);
   }
   async function closeDialog(dialog) {
@@ -374,10 +392,10 @@
     strip.onscroll=paging;
     function show(i,dir=0) {
       at=(i+shots.length)%shots.length;
-      const src=$('img',shots[at]);
-      photo.alt=src.alt;
+      const src=$('img',shots[at]), name=$('span',shots[at]).textContent;
+      photo.alt=name;
       photo.src=src.currentSrc || src.src;
-      $('figcaption',viewer).textContent=src.alt+' · '+(at+1)+' / '+shots.length;
+      $('figcaption',viewer).textContent=name+' · '+(at+1)+' / '+shots.length;
       if(dir) animate($('figure',viewer),[{opacity:.25,translate:dir*26+'px 0'},{opacity:1,translate:'0'}],240);
     }
     for(const dir of [-1,1]) {
@@ -445,9 +463,30 @@
       if(history.state?.daily) history.back();
       else {
         history.replaceState({},'',location.pathname);
-        navigate(new URL(location.href), 'wordwisp', false);
+        shown=address();
+        leaveDaily();
       }
-    } else closeDialog(dialog);
+    } else if(history.state?.overlay===dialog.id) history.back();
+    else closeDialog(dialog);
+  }
+  const address=()=>location.pathname+location.hash;
+  let shown=address();
+  function leaveDaily() {
+    animate($('#daily .play-space'),[{translate:'0'},{translate:'0 65dvh'}],230);
+    return closeDialog($('#daily'));
+  }
+  // The place being read, as a section and a share of its height: translations differ in length.
+  function place() {
+    const line=innerHeight*.3, sections=all('main > section');
+    const i=sections.findLastIndex(s=>s.getBoundingClientRect().top<=line);
+    if(i<0) return {f:scrollY/root.scrollHeight};
+    const box=sections[i].getBoundingClientRect();
+    return {i,f:(line-box.top)/box.height};
+  }
+  function restore({i,f}) {
+    if(i==null) { scrollTo(0,f*root.scrollHeight); return; }
+    const box=all('main > section')[i].getBoundingClientRect();
+    scrollTo(0,scrollY+box.top+f*box.height-innerHeight*.3);
   }
   // Animate above dialogs as well as pages. Keep the current screen visible until ready.
   async function transition(word, swap) {
@@ -517,7 +556,7 @@
     }
     return pages.get(path);
   }
-  async function navigate(url,word,push=true) {
+  async function navigate(url,word,push=true,keep=null) {
     const daily=url.hash==='#daily', changed=url.pathname!==activePath;
     const ready=changed?loadPage(url.pathname).catch(()=>null):null;
     const puzzle=daily&&!changed ? WW.daily.prepare() : null;
@@ -546,6 +585,7 @@
         mount();
       }
       if(push && location.href!==url.href) history.pushState({daily},'',url);
+      shown=address();
       const dialog=$('#daily');
       if(daily && dialog) {
         await Promise.race([puzzle || WW.daily.prepare(), wait(1200)]);
@@ -559,12 +599,14 @@
         target.tabIndex=-1;
         target.focus({preventScroll:true});
         if(!push && history.state?.y!=null) scrollTo(0,history.state.y);
+        else if(keep) restore(keep);
         else if(target.id==='main') scrollTo(0,0);
         else target.scrollIntoView({block:'start',behavior:'instant'});
-        animate(target.closest('section')||target,[{translate:'0 18px',opacity:.25},{translate:'0',opacity:1}],460);
+        if(!keep) animate(target.closest('section')||target,[{translate:'0 18px',opacity:.25},{translate:'0',opacity:1}],460);
       }
     });
   }
+  WW.open=openDialog;
   document.addEventListener('click',e=>{
     if(!e.target.closest('.menu')) menu(false);
     const a=e.target.closest('a,button');
@@ -581,7 +623,7 @@
       showShot(+a.dataset.shot);
     } else if(a.dataset.word) {
       e.preventDefault();
-      if(!busy) navigate(new URL(a.href),a.dataset.word);
+      if(!busy) navigate(new URL(a.href),a.dataset.word,true,a.matches('.locale')&&scrollY>0?place():null);
     }
   });
   document.addEventListener('keydown',e=>{
@@ -590,12 +632,26 @@
   });
   window.addEventListener('popstate',async()=>{
     while(busy) await wait(25);
-    for(const dialog of all('dialog[open]:not(#daily)')) dialog.close();
+    for(const dialog of all('dialog[open]:not(#daily)')) if(dialog.id!==history.state?.overlay) closeDialog(dialog);
+    if(address()===shown) return;
+    if(location.pathname===activePath && location.hash!=='#daily' && $('#daily')?.open) {
+      shown=address();
+      leaveDaily();
+      return;
+    }
     const target=all('nav a').find(a=>a.hash===location.hash);
     navigate(new URL(location.href),target?.dataset.word || (location.pathname.includes('/privacy/')?t('Приватность','Privacy'):'wordwisp'),false);
   });
+  // Scroll restoration is manual for the page transitions, so a reload has to be handled here.
+  window.addEventListener('pagehide',()=>{
+    try { sessionStorage.setItem('ww.place',JSON.stringify([location.pathname,scrollY])); } catch {}
+  });
   document.addEventListener('DOMContentLoaded',()=>{
     mount();
+    const type=performance.getEntriesByType('navigation')[0]?.type;
+    let last;
+    try { last=JSON.parse(sessionStorage.getItem('ww.place')); } catch {}
+    if((type==='reload' || type==='back_forward') && last?.[0]===location.pathname) scrollTo(0,last[1]);
     if(location.hash==='#daily' && $('#daily')) {
       WW.daily.prepare();
       openDialog($('#daily'));

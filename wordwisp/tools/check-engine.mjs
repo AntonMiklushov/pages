@@ -10,9 +10,11 @@ import '../assets/daily/engine.js';
 const { BrowserEngine } = globalThis.engine.com.miklushov.wordwisp.engine;
 const digest = createHash('sha256');
 const dates = [0,1,7,10,15,28,63,100,333,365,833,1288,5000,35000,100000,1000000,20000000];
+const worker = readFileSync(new URL('../assets/daily/worker.js', import.meta.url), 'utf8');
 for (const lang of ['ru', 'en']) {
   const bytes = name => new Int8Array(readFileSync(new URL(`../assets/daily/${lang}-${name}.bin`, import.meta.url)));
   const game = new BrowserEngine(bytes('lexicon'), bytes('certified'));
+  assert.ok(worker.includes(lang + ':' + bytes('lexicon').length), 'worker.js has an old dictionary size');
   for (const day of dates) {
     for (let tier = 0; tier < 4; tier++) {
       const { wheel, words } = game.daily(day, tier);
