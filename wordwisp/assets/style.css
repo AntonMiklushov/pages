@@ -562,3 +562,107 @@ noscript img{width:100%;border-radius:28px}
 .lost p{margin:14px 0 26px;font-size:18px;color:var(--muted)}
 .lost section:not(.hero){padding:14px 0}
 .js:lang(en) .lost section:lang(ru),.js:lang(ru) .lost section:lang(en){display:none}
+
+/* The landing page with scripts: one section at a time, see makeDeck() in wordwisp.js. */
+[tabindex="-1"]:focus{outline:none}
+.dots{display:none}
+@media screen{
+ .deck,.deck body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+ .deck body{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+ .deck main{grid-row:2;position:relative}
+ .deck main>section{display:none;position:absolute;inset:0;width:100%;margin:0;overflow:hidden auto;overscroll-behavior:none;scrollbar-width:thin;padding:16px max(var(--edge),(100% - 1160px)/2) 28px}
+ .deck main>section.on{display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center}
+ .deck main>section:has(>.wrap){padding-inline:0}
+ .deck main>.hero.on{grid-template-columns:1.1fr 1fr;min-height:0}
+ .deck main>.about.on{grid-template-columns:1.3fr 1fr}
+ .deck main>.about[data-part]{grid-template-columns:minmax(0,680px);justify-content:center}
+ .about[data-part=text] .download,.about[data-part=card]>:not(.download){display:none}
+ .about[data-part=card] .download{width:min(100%,460px);justify-self:center}
+ .deck footer{display:none;grid-row:3;padding:10px 0 14px}
+ .deck.last footer{display:flex}
+ /* The pictures take the height that is left. */
+ .deck .strip{--tall:calc(100dvh - 300px);grid-auto-columns:min((100% - 54px)/4,var(--tall)*.5625);margin-top:14px}
+ .deck .download{padding:28px 18px;gap:10px}
+ .deck .download .mark{width:48px;height:48px}
+ .deck .download h3{font-size:26px}
+ .deck .download .btn{margin:6px 0;min-height:52px}
+ .deck .release{margin:4px 0}
+ .deck .qr{width:128px;height:128px}
+ .deck .dots{display:grid;position:fixed;z-index:4;right:clamp(4px,1.2vw,22px);top:50%;translate:0 -50%}
+ .dots button{display:grid;place-items:center;width:28px;height:28px}
+ .dots button:before{content:'';width:8px;height:8px;border-radius:8px;background:var(--strong);opacity:.45;transition:height .3s,opacity .3s}
+ .dots .on:before{height:24px;opacity:1}
+}
+@media screen and (max-width:1024px) and (orientation:portrait),screen and (max-width:700px) and (min-height:561px),screen and (max-width:539px){
+ .deck main>.hero.on{display:flex;justify-content:safe center;padding-block:4px 14px}
+ .deck.last footer{display:grid}
+ .deck .strip{--tall:calc(100dvh - 230px);grid-auto-columns:min(76%,var(--tall)*.5625)}
+}
+@media screen and (max-width:700px){
+ .deck .dots{right:1px;pointer-events:none}
+ .dots button{width:14px;height:14px}
+ .dots button:before{width:5px;height:5px}
+ .dots .on:before{height:15px}
+ .deck.last footer{display:flex;gap:0 14px}
+ .deck footer a:last-child{margin-left:auto}
+}
+@media screen and (max-width:370px){
+ .deck .tiles{gap:8px}
+ .deck .mode a{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:4px 10px;padding:12px 14px}
+ .deck .mode a>svg{width:32px;height:32px;margin:0}
+ .deck .mode p{grid-column:1/-1;margin:0}
+ .deck .expand{width:30px;padding:0;gap:0;font-size:0;justify-content:center}
+ .deck .expand .icon{width:15px;height:15px}
+}
+@media screen and (max-height:620px) and (min-width:540px){
+ .deck main>section{padding-block:6px 12px}
+ .deck h2{font-size:28px}
+ .deck .tiles{grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+ .deck .mode a{padding:14px}
+ .deck .mode a>svg{width:34px;height:34px;margin-bottom:12px}
+ .deck .mode h3{font-size:18px}
+ .deck .mode p{font-size:14px;margin-top:6px;line-height:1.38}
+ .deck .expand{right:10px;top:14px;height:30px;padding:0 10px 0 8px}
+ .deck .strip{--tall:calc(100dvh - 180px);margin-top:4px;padding:6px 0}
+ .deck .strip a{gap:8px}
+ .deck .strip img{border-radius:14px}
+ .deck .about p{font-size:16px;margin-top:10px;line-height:1.45}
+ .deck .perks{margin-top:14px}
+ .deck .about .download p{margin:0;font-size:14px}
+ .deck .download{padding:14px 18px;gap:6px}
+ .deck .download .mark,.deck .qr,.deck .release small{display:none}
+ .deck .release{min-height:44px;margin:0;text-decoration:underline;text-underline-offset:4px}
+ .deck .about[data-part=card] .download{width:min(100%,640px)}
+ .about .download .how{max-width:none}
+ .deck .download .btn{min-height:44px;padding-block:8px;margin:2px 0}
+ .deck footer{padding:0 0 4px}
+}
+@media screen and (max-height:780px) and (min-width:1025px),screen and (max-height:780px) and (min-width:701px) and (min-height:621px) and (orientation:landscape){
+ .deck main>section{padding-block:8px 14px}
+ .deck h2{font-size:42px}
+ .deck .about p{font-size:16px;margin-top:12px;line-height:1.5}
+ .deck .perks{margin-top:16px}
+ .deck .about .download p{margin:0;font-size:14px}
+ .deck .download{padding:18px;gap:6px}
+ .deck .download .mark{width:36px;height:36px}
+ .deck .qr{width:104px;height:104px}
+ .deck footer{padding:2px 0 6px}
+}
+@media screen and (max-height:760px) and (max-width:539px){
+ .deck main>section{padding-block:6px 12px}
+ .deck .section-top h2,.deck h2{font-size:28px}
+ .deck .tiles{margin-top:12px}
+ .deck .about p{font-size:14px;margin-top:12px;line-height:1.5}
+ .deck .perks{gap:6px 16px;margin-top:14px;font-size:14px}
+ .deck .about .download p{margin:0;line-height:1.4}
+ .deck .download{padding:16px 14px;gap:6px}
+ .deck .download .mark{display:none}
+ .deck .download .btn{min-height:46px;margin:2px 0}
+ .deck footer{padding:2px 0 4px}
+}
+@media screen and (max-height:610px) and (max-width:539px){
+ .deck .demo .wheel{width:min(62vw,27svh);min-width:0}
+ .deck .prompt{min-height:36px}
+ .deck .tiles{gap:6px;margin-top:8px}
+ .deck .mode a{padding:8px 12px;gap:1px 10px}
+}

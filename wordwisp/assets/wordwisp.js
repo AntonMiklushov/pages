@@ -5,7 +5,7 @@
   root.classList.add('js');
   const pages = new Map([[location.pathname,document.cloneNode(true)]]);
   const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  let busy=false, hero, observer, mounted, activePath=location.pathname;
+  let busy=false, hero, mounted, activePath=location.pathname;
   history.scrollRestoration='manual';
 
   // Every route uses each slot once, even for repeated letters. Avoid chords
@@ -91,28 +91,178 @@
     wall.innerHTML=`<svg width="100%" height="100%"><defs>${defs.map(d=>d.html).join('')}<pattern id="paper" width="460" height="364" patternTransform="rotate(-8)" patternUnits="userSpaceOnUse">${uses}${loose}</pattern></defs><rect width="100%" height="100%" fill="url(#paper)"/></svg>`;
     patterns=defs.map(({order},i)=>({order,points,path:$('#motif'+i+' path'),last:-1}));
   }
+  // Extend the small trails as the page moves. One shared pattern per motif.
+  function paper(y) {
+    $('#wallpaper').style.setProperty('--shift',-y*.09+'px');
+    const offset=y/270;
+    for(const item of patterns) {
+      const {points,order,path}=item;
+      const phase=Math.round(36*(1-Math.cos(offset)))/36;
+      if(phase===item.last) continue;
+      item.last=phase;
+      const i=2+Math.floor(phase), f=phase%1, a=points[order[i]], b=points[order[i+1]];
+      const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
+      path.setAttribute('d',goo(points,order.slice(0,i+1),tip));
+    }
+  }
   function scroll() {
+    if(deck) return;
     $('.top').classList.toggle('scrolled',scrollY>14);
-    if(!motion.matches) {
-      $('#wallpaper').style.setProperty('--shift',-scrollY*.09+'px');
-      // Extend the small trails as the page moves. One shared pattern per motif.
-      const offset=scrollY/270;
-      for(const item of patterns) {
-        const {points,order,path}=item;
-        const phase=Math.round(36*(1-Math.cos(offset)))/36;
-        if(phase===item.last) continue;
-        item.last=phase;
-        const i=2+Math.floor(phase), f=phase%1, a=points[order[i]], b=points[order[i+1]];
-        const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
-        path.setAttribute('d',goo(points,order.slice(0,i+1),tip));
+    if(!motion.matches) paper(scrollY);
+  }
+  // The landing page is a deck: one section fills the screen, and a scroll, a swipe or a key swaps
+  // it for the next. A section too tall for the window scrolls inside first. Without scripts the
+  // sections stay one ordinary page.
+  let deck=null;
+  const split=matchMedia('(max-width:1024px) and (orientation:portrait),(max-width:700px),(max-height:620px)');
+  function makeDeck(signal) {
+    const main=$('main'), footer=$('footer'), sections=all('main > section');
+    const dots=document.createElement('div');
+    dots.className='dots';
+    dots.setAttribute('aria-hidden','true');
+    main.after(dots);
+    let steps, at=0, turning=false, drift=0, driftFrame;
+    const find=id=>{
+      const i=steps.findIndex(s=>s.id===id);
+      return i>=0?i:id==='download'?steps.length-1:0;
+    };
+    function paint(dir=1) {
+      const {id,section,part}=steps[at];
+      sections.forEach(s=>{
+        s.classList.toggle('on',s===section);
+        delete s.dataset.part;
+      });
+      if(part) section.dataset.part=part;
+      root.classList.toggle('last',at===steps.length-1);
+      section.scrollTop=dir<0?section.scrollHeight:0;
+      const link='#'+(id==='download'?'facts':id);
+      all('nav a').forEach(a=>{if(a.hash===link) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');});
+      [...dots.children].forEach((dot,i)=>dot.classList.toggle('on',i===at));
+    }
+    // Small screens give the text and the download card of the last section a screen each.
+    function arrange() {
+      const id=steps?.[at].id;
+      steps=sections.flatMap(section=>{
+        if(section.matches('.hero')) return [{id:'main',section}];
+        const own={id:$('h2',section).id,section};
+        return section.matches('.about') && split.matches ? [{...own,part:'text'},{id:'download',section,part:'card'}] : [own];
+      });
+      at=find(id);
+      dots.replaceChildren(...steps.map((step,i)=>{
+        const dot=document.createElement('button');
+        dot.type='button';
+        dot.tabIndex=-1;
+        dot.onclick=()=>go(i);
+        return dot;
+      }));
+      paint();
+    }
+    function glide(to) {
+      cancelAnimationFrame(driftFrame);
+      if(motion.matches) return;
+      const from=drift, start=performance.now();
+      driftFrame=requestAnimationFrame(function frame(now) {
+        const f=1-(1-clamp((now-start)/750))**3;
+        drift=from+(to-from)*f;
+        paper(drift);
+        if(f<1 && !signal.aborted) driftFrame=requestAnimationFrame(frame);
+      });
+    }
+    async function go(i,focus=false) {
+      if(turning || busy || i===at || !steps[i]) return;
+      turning=true;
+      menu(false);
+      const dir=Math.sign(i-at);
+      const leaving=motion.matches?[]:[main,footer].map(el=>el.animate([{opacity:1,scale:1},{opacity:0,scale:.95}],{duration:170,easing:'ease-in',fill:'forwards'}));
+      await Promise.all(leaving.map(a=>a.finished));
+      if(!signal.aborted) {
+        at=i;
+        paint(dir);
+        const {id}=steps[at];
+        // Scrolling does not fill the history, but the address follows for reloads and links.
+        history.replaceState(history.state,'',location.pathname+(id==='main'?'':'#'+id));
+        shown=address();
+        glide(at*430);
+        for(const el of [main,footer]) animate(el,[{opacity:0,scale:1.035},{opacity:1,scale:1}],380);
+        if(focus) api.focus();
       }
+      leaving.forEach(a=>a.cancel());
+      if(!motion.matches) await wait(260);
+      turning=false;
     }
-    if (!hero) return;
-    let active='';
-    for(const id of ['modes','shots','facts']) {
-      if($('#'+id).getBoundingClientRect().top<innerHeight*.44) active='#'+id;
-    }
-    all('nav a').forEach(a=>{if(a.hash===active) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');});
+    const room=dir=>{
+      const s=steps[at].section, left=s.scrollHeight-s.clientHeight;
+      return left>1 && (dir>0?s.scrollTop<left-1:s.scrollTop>1);
+    };
+    const still=()=>busy || $('dialog[open]') || (window.visualViewport?.scale??1)>1.01;
+
+    // One gesture turns one section. The tail of a trackpad fling only fades, so it cannot turn
+    // another; a pause, or a wheel that keeps its strength, can.
+    let armed=true, sum=0, lastWheel=0, lastSize=0, turned=0;
+    window.addEventListener('wheel',e=>{
+      if(e.ctrlKey || still() || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+      const delta=e.deltaY*[1,32,innerHeight][e.deltaMode], size=Math.abs(delta), dir=Math.sign(delta);
+      const now=performance.now(), pause=now-lastWheel>170;
+      if(pause || (now-turned>700 && size>=50 && size>=lastSize)) { armed=true; if(pause) sum=0; }
+      lastWheel=now;
+      lastSize=size;
+      if(room(dir)) { armed=false; turned=now; return; }
+      e.preventDefault();
+      if(!armed || turning) return;
+      if(Math.sign(sum)!==dir) sum=0;
+      sum+=delta;
+      if(Math.abs(sum)<28) return;
+      sum=0;
+      armed=false;
+      turned=now;
+      go(at+dir);
+    },{passive:false,signal});
+
+    let origin=null;
+    window.addEventListener('touchstart',e=>{
+      origin=e.touches.length===1 && !still() && !e.target.closest('.wheel,.track,.top') ?
+        {x:e.touches[0].clientX,y:e.touches[0].clientY,up:!room(-1),down:!room(1)} : null;
+    },{passive:true,signal});
+    window.addEventListener('touchmove',e=>{
+      if(!origin || e.touches.length!==1) { origin=null; return; }
+      const dx=e.touches[0].clientX-origin.x, dy=origin.y-e.touches[0].clientY;
+      if(Math.abs(dx)>24 && Math.abs(dx)>Math.abs(dy)) { origin=null; return; }
+      if(Math.abs(dy)<44) return;
+      // A tall section turns only when the swipe began at its edge.
+      const free=dy>0?origin.down:origin.up;
+      origin=null;
+      if(free) go(at+Math.sign(dy));
+    },{passive:true,signal});
+
+    split.addEventListener('change',arrange,{signal});
+    signal.addEventListener('abort',()=>cancelAnimationFrame(driftFrame));
+    const api={
+      get id() { return steps[at].id; },
+      show(id) {
+        at=find(id);
+        paint();
+        drift=at*430;
+        if(!motion.matches) paper(drift);
+      },
+      focus() {
+        const {section,part}=steps[at], heading=$(part==='card'?'.download h3':'h1,h2',section);
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+      },
+      key(e) {
+        if(e.target.matches('input') || (e.key===' ' && e.target.closest('a,button')) || e.ctrlKey || e.metaKey || e.altKey) return false;
+        const dir={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1,' ':e.shiftKey?-1:1}[e.key];
+        const edge={Home:0,End:steps.length-1}[e.key];
+        if(dir===undefined && edge===undefined) return false;
+        e.preventDefault();
+        if(edge!==undefined) go(edge,true);
+        else if(room(dir)) steps[at].section.scrollBy({top:dir*(e.key.startsWith('Arrow')?90:innerHeight*.7),behavior:motion.matches?'instant':'smooth'});
+        else if(!e.repeat) go(at+dir,true);
+        return true;
+      }
+    };
+    arrange();
+    return api;
   }
   let scrollFrame;
   window.addEventListener('scroll',()=>{
@@ -417,7 +567,6 @@
   let showShot;
   function mount() {
     mounted?.abort();
-    observer?.disconnect();
     mounted=new AbortController();
     hero=null;
     themeSlider();
@@ -438,16 +587,10 @@
         d.onclick=e=>{if(e.target===d && (d.id==='viewer'||!inside(d,e))) dismiss(d);};
         $('.close',d).onclick=()=>dismiss(d);
       });
-      if(!motion.matches) {
-        observer=new IntersectionObserver(entries=>{
-          for(const row of entries) if(row.isIntersecting) {
-            animate(row.target,[{opacity:0,translate:'0 24px'},{opacity:1,translate:'0'}],540);
-            observer.unobserve(row.target);
-          }
-        });
-        all('.reveal').forEach(el=>observer.observe(el));
-      }
     }
+    deck=$('.landing')?makeDeck(mounted.signal):null;
+    root.classList.toggle('deck',!!deck);
+    if(!deck) root.classList.remove('last');
     scroll();
   }
   function inside(d,e) {
@@ -474,19 +617,6 @@
   function leaveDaily() {
     animate($('#daily .play-space'),[{translate:'0'},{translate:'0 65dvh'}],230);
     return closeDialog($('#daily'));
-  }
-  // The place being read, as a section and a share of its height: translations differ in length.
-  function place() {
-    const line=innerHeight*.3, sections=all('main > section');
-    const i=sections.findLastIndex(s=>s.getBoundingClientRect().top<=line);
-    if(i<0) return {f:scrollY/root.scrollHeight};
-    const box=sections[i].getBoundingClientRect();
-    return {i,f:(line-box.top)/box.height};
-  }
-  function restore({i,f}) {
-    if(i==null) { scrollTo(0,f*root.scrollHeight); return; }
-    const box=all('main > section')[i].getBoundingClientRect();
-    scrollTo(0,scrollY+box.top+f*box.height-innerHeight*.3);
   }
   // Animate above dialogs as well as pages. Keep the current screen visible until ready.
   async function transition(word, swap) {
@@ -564,10 +694,6 @@
     if(!daily && $('#daily')?.open) {
       animate($('#daily .play-space'),[{translate:'0'},{translate:'0 65dvh'}],385);
     }
-    if(push && !daily && !changed && !motion.matches && url.hash) {
-      // Start moving as the ring forms. The final alignment also handles fonts settling.
-      document.getElementById(url.hash.slice(1))?.scrollIntoView({behavior:'smooth'});
-    }
     if(push) history.replaceState({...history.state,y:oldY},'',location.href);
     await transition(word,async()=>{
       if(changed) {
@@ -595,11 +721,16 @@
         }
       } else {
         if(dialog?.open) dialog.close();
+        if(deck) {
+          deck.show(url.hash.slice(1));
+          deck.focus();
+          return;
+        }
         const target=document.getElementById(url.hash.slice(1)||'main')||$('main');
         target.tabIndex=-1;
         target.focus({preventScroll:true});
         if(!push && history.state?.y!=null) scrollTo(0,history.state.y);
-        else if(keep) restore(keep);
+        else if(keep) scrollTo(0,keep*root.scrollHeight);
         else if(target.id==='main') scrollTo(0,0);
         else target.scrollIntoView({block:'start',behavior:'instant'});
         if(!keep) animate(target.closest('section')||target,[{translate:'0 18px',opacity:.25},{translate:'0',opacity:1}],460);
@@ -618,17 +749,24 @@
         openDialog($('#preview'));
         WW.preview.start(a.dataset.preview,a.dataset.word,Math.round(Number($('#tier').value)));
       });
+    } else if(deck && a.matches('.skip')) {
+      e.preventDefault();
+      deck.focus();
     } else if(a.hasAttribute('data-shot')) {
       e.preventDefault();
       showShot(+a.dataset.shot);
     } else if(a.dataset.word) {
       e.preventDefault();
-      if(!busy) navigate(new URL(a.href),a.dataset.word,true,a.matches('.locale')&&scrollY>0?place():null);
+      const url=new URL(a.href), locale=a.matches('.locale');
+      // Another language opens at the same section, or at the same share of the policy.
+      if(locale && deck && deck.id!=='main') url.hash=deck.id;
+      if(!busy) navigate(url,a.dataset.word,true,locale&&!deck?scrollY/root.scrollHeight:null);
     }
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape') menu(false);
-    if(!busy && hero && !$('dialog[open]') && $('.demo').getBoundingClientRect().bottom>90) hero.key(e);
+    if(busy || !deck || $('dialog[open]') || deck.key(e)) return;
+    if(deck.id==='main') hero.key(e);
   });
   window.addEventListener('popstate',async()=>{
     while(busy) await wait(25);
@@ -648,6 +786,7 @@
   });
   document.addEventListener('DOMContentLoaded',()=>{
     mount();
+    if(deck && location.hash!=='#daily') deck.show(location.hash.slice(1));
     const type=performance.getEntriesByType('navigation')[0]?.type;
     let last;
     try { last=JSON.parse(sessionStorage.getItem('ww.place')); } catch {}

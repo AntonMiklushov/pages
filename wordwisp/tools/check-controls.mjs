@@ -142,6 +142,23 @@ export async function checkControls(page) {
   await page.waitForSelector('#preview', {state:'hidden'});
   assert.equal(page.url(), url);
 
+  // A scroll swaps whole sections, one for each gesture, and the page itself never moves.
+  const section = () => page.evaluate(() => {
+    const shown = [...document.querySelectorAll('main > section')].filter(s => s.getClientRects().length);
+    return shown.length + ' ' + shown[0].querySelector('h1,h2').id + ' ' + scrollY;
+  });
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => !location.hash);
+  await page.waitForTimeout(400);
+  for (const id of ['modes','shots']) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(700);
+    assert.equal(await section(), '1 ' + id + ' 0');
+  }
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => !location.hash);
+  await page.waitForTimeout(400);
+
   // The page slider and the Daily share one difficulty.
   await page.locator('#tier').press('End');
   await page.click('.daily-link');
@@ -160,6 +177,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const page = await browser.newPage({viewport:{width:370,height:809},hasTouch:true,colorScheme:'dark',reducedMotion:'no-preference'});
     await page.goto(new URL('/ru/wordwisp/', process.argv[2]).href);
     await checkControls(page);
-    console.log('Slider bounds, wheel input, navigation, mode previews, Back and shared difficulty passed.');
+    console.log('Slider bounds, wheel input, navigation, mode previews, section turns, Back and shared difficulty passed.');
   } finally { await browser.close(); }
 }
