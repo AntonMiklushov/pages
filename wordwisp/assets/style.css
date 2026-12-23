@@ -41,12 +41,30 @@ button:not(:disabled):active,a:active{transform:scale(.965)}
 .wrap{width:min(1160px,100% - var(--edge)*2);margin-inline:auto}
 .skip{position:fixed;top:-50vh;z-index:20;background:var(--bg);padding:12px}
 .skip:focus{top:0}
-#wallpaper{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;color:var(--strong);mask-image:linear-gradient(to bottom,transparent,#0006 13%,#000 40%,#0009 76%,#000)}
-#wallpaper svg{position:absolute;inset:0;width:100%;height:calc(100% + 540px);translate:0 var(--shift,0px);fill:currentColor}
-#wallpaper text{font:500 19px Golos,sans-serif;opacity:.13}
-@media(prefers-color-scheme:dark){
- #wallpaper{opacity:.72}
+/* Drawn by backdrop.js. */
+#wallpaper{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;color:var(--strong)}
+#wallpaper svg{position:absolute;top:0;left:0;width:100%;fill:currentColor;will-change:translate}
+#wallpaper text{font-family:Golos,sans-serif;font-weight:500;text-anchor:middle;opacity:.3}
+#wallpaper .disc{fill-opacity:.05;stroke:currentColor;stroke-width:1.5;stroke-opacity:.16}
+#wallpaper .trail{opacity:.17}
+#wallpaper .cells{fill:none;stroke:currentColor;opacity:.3}
+#wallpaper .word{opacity:0;transition:opacity .3s}
+#wallpaper .word.on{opacity:1}
+#wallpaper .word path{opacity:.15}
+#wallpaper .depth0{opacity:.55}
+#wallpaper .depth1{opacity:.85}
+@media(max-width:700px){
+ #wallpaper{opacity:.6}
 }
+@media(prefers-color-scheme:dark){
+ #wallpaper{opacity:.7}
+}
+@media(prefers-color-scheme:dark) and (max-width:700px){
+ #wallpaper{opacity:.5}
+}
+/* Quieter still behind the long text. */
+#wallpaper{transition:opacity .4s}
+.deck:has(.about.on) #wallpaper{opacity:.5}
 .top{position:sticky;inset-block-start:0;z-index:5;transition:background .25s}
 .top.scrolled,.top:has(.open){background:var(--cover);backdrop-filter:blur(20px)}
 .bar,.tools,.brand,.round,nav,.btn,.get,.prompt,.section-top,.paging,.perks,.perks li,footer,footer a,.back,.daily-head,.score,.tiers,.game-foot{display:flex;align-items:center}

@@ -75,40 +75,10 @@
     return {turn,order};
   }
 
-  let patterns=[];
-  function wallpaper() {
-    const wall=$('#wallpaper'), points=circle(5,103);
-    const words=t(['ВЕСНА','ИСКРА','ОКЕАН','ВОЛНА'],['BLOOM','LIGHT','WATER','CLOUD']);
-    const defs=words.map((word,i)=>{
-      const order=route(5);
-      const glyphs=points.map((p,j)=>`<text style="font:500 45px Golos,sans-serif;opacity:.19" x="${p.x}" y="${p.y+14}" text-anchor="middle">${word[order.indexOf(j)]}</text>`).join('');
-      return {order,html:`<symbol id="motif${i}" viewBox="0 0 300 300"><path opacity=".095" d="${goo(points,order.slice(0,3))}"/>${glyphs}</symbol>`};
-    });
-    const ornaments=[[84,37,77,0,-18],[318,100,88,1,16],[142,246,69,2,-9],[401,294,84,3,23]];
-    const letters=[[173,90,'И','W'],[353,45,'Я','G'],[45,181,'Р','R'],[280,260,'А','A'],[211,332,'Л','L'],[393,176,'С','S'],[65,315,'О','O']];
-    const uses=ornaments.map(([x,y,d,i,angle])=>`<use href="#motif${i}" x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" transform="rotate(${angle} ${x} ${y})"/>`).join('');
-    const loose=letters.map(([x,y,ru,en],i)=>`<text x="${x}" y="${y}" transform="rotate(${i%2?21:-26} ${x} ${y})">${t(ru,en)}</text>`).join('');
-    wall.innerHTML=`<svg width="100%" height="100%"><defs>${defs.map(d=>d.html).join('')}<pattern id="paper" width="460" height="364" patternTransform="rotate(-8)" patternUnits="userSpaceOnUse">${uses}${loose}</pattern></defs><rect width="100%" height="100%" fill="url(#paper)"/></svg>`;
-    patterns=defs.map(({order},i)=>({order,points,path:$('#motif'+i+' path'),last:-1}));
-  }
-  // Extend the small trails as the page moves. One shared pattern per motif.
-  function paper(y) {
-    $('#wallpaper').style.setProperty('--shift',-y*.09+'px');
-    const offset=y/270;
-    for(const item of patterns) {
-      const {points,order,path}=item;
-      const phase=Math.round(36*(1-Math.cos(offset)))/36;
-      if(phase===item.last) continue;
-      item.last=phase;
-      const i=2+Math.floor(phase), f=phase%1, a=points[order[i]], b=points[order[i+1]];
-      const tip=b && f>.02 ? {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f} : null;
-      path.setAttribute('d',goo(points,order.slice(0,i+1),tip));
-    }
-  }
   function scroll() {
     if(deck) return;
     $('.top').classList.toggle('scrolled',scrollY>14);
-    if(!motion.matches) paper(scrollY);
+    WW.backdrop.move(scrollY);
   }
   // The landing page is a deck: one section fills the screen, and a scroll, a swipe or a key swaps
   // it for the next. A section too tall for the window scrolls inside first. Without scripts the
@@ -164,7 +134,7 @@
       driftFrame=requestAnimationFrame(function frame(now) {
         const f=1-(1-clamp((now-start)/750))**3;
         drift=from+(to-from)*f;
-        paper(drift);
+        WW.backdrop.move(drift);
         if(f<1 && !signal.aborted) driftFrame=requestAnimationFrame(frame);
       });
     }
@@ -242,7 +212,7 @@
         at=find(id);
         paint();
         drift=at*430;
-        if(!motion.matches) paper(drift);
+        WW.backdrop.move(drift);
       },
       focus() {
         const {section,part}=steps[at], heading=$(part==='card'?'.download h3':'h1,h2',section);
@@ -570,7 +540,6 @@
     mounted=new AbortController();
     hero=null;
     themeSlider();
-    wallpaper();
     $('.sound').setAttribute('aria-pressed',read('sound')!==false);
     $('.sound').onclick=e=>{
       enableSound(e.currentTarget.getAttribute('aria-pressed')!=='true');
@@ -591,6 +560,8 @@
     deck=$('.landing')?makeDeck(mounted.signal):null;
     root.classList.toggle('deck',!!deck);
     if(!deck) root.classList.remove('last');
+    // After the layout is chosen: the background is as tall as the page can travel.
+    WW.backdrop.mount(route);
     scroll();
   }
   function inside(d,e) {
