@@ -47,3 +47,4 @@ class BrowserEngine(lexicon: ByteArray, certified: ByteArray) {
         }
 }
 internal fun Array<String>.binarySearch(word: String) = asList().binarySearch(word)
+internal fun IntArray.binarySearch(element: Int) = asList().binarySearch(element)

@@ -1,7 +1,7 @@
-"""Rebuild the browser engine using Wordwisp v0.7.2 and Kotlin/JS 2.2.20.
+"""Rebuild the browser engine using Wordwisp v0.7.4 and Kotlin/JS 2.2.20.
 
 python3 build-engine.py /path/to/Wordwisp /path/to/kotlin-stdlib-js-2.2.20.klib
-Set KOTLINC_JS if kotlinc-js isn't on PATH. Only read an unmodified v0.7.2 checkout.
+Set KOTLINC_JS if kotlinc-js isn't on PATH. Only read an unmodified v0.7.4 checkout.
 """
 from pathlib import Path
 import tempfile, sys, os, shutil, subprocess
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([*compiler, '-Xir-produce-js', '-Xir-dce', '-Xir-minimized-member-names',
                     '-Xinclude='+str(build/'engine.klib'), '-ir-output-dir', build/'js'], check=True)
     dest = out / 'engine.js'
-    dest.write_text('// Wordwisp v0.7.2 · Kotlin/JS · GPL-3.0 · see NOTICES.txt and ../../tools/build-engine.py\n'
+    dest.write_text('// Wordwisp v0.7.4 · Kotlin/JS · GPL-3.0 · see NOTICES.txt and ../../tools/build-engine.py\n'
                     + (build/'js/engine.js').read_text())
 for lang, folder in [('ru',assets/'ru'),('en',assets)]:
     for name in ['lexicon','certified','definitions']:

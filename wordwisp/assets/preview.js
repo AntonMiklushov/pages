@@ -130,7 +130,7 @@ WW.preview=(()=>{
       ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
     }
     function glyph(c,x,y,size,color) {
-      ctx.font='400 '+size+'px Lexend,Rubik,sans-serif';
+      ctx.font='400 '+size+'px Golos,sans-serif';
       ctx.fillStyle=color;
       ctx.fillText(c.toUpperCase(),x,y+size*.35);
     }

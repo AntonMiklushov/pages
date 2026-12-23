@@ -42,7 +42,7 @@ CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 Source dates, revisions and SHA-256 hashes are recorded in the source repository, design/russian/README.md.
 
-Wordwisp folds Ё into Е, selects and ranks noun lemmas, and filters and encodes eligible forms from these sources. The adapted Russian word data and derived Russian puzzle assets are distributed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Wordwisp folds Ё into Е, selects and ranks noun lemmas, and filters and encodes eligible forms from these sources. The optional Russian dictionary distinguishes е and ё. The adapted Russian word data and derived Russian puzzle assets are distributed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 # SCOWL 2020.12.07
 https://sourceforge.net/projects/wordlist/files/SCOWL/2020.12.07/
@@ -200,10 +200,10 @@ Guava ListenableFuture: Copyright The Guava Authors.
 JSpecify annotations: Copyright The JSpecify Authors.
 Licensed under the Apache License, Version 2.0 (full text below).
 
-# Lexend variable font
-https://github.com/google/fonts/tree/beda156f5a2abc96ec52442f60bb1ab4d122e38d/ofl/lexend
+# Golos Text variable font
+https://github.com/google/fonts/tree/2441095a0a400b0e55902565efb75344ffe8cfca/ofl/golostext
 
-Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend), with Reserved Font Name “RevReading Lexend”.
+Copyright 2019 The Golos Text Project Authors (https://github.com/googlefonts/golos-text)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -607,7 +607,7 @@ https://github.com/globalwordnet/english-wordnet
 CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 The English file definitions.bin mixes CC BY 4.0 and CC BY-SA 4.0 lines and as a whole is distributed under CC BY-SA 4.0.
-The Russian file ru/definitions.bin is distributed under CC BY-SA 4.0.
+The Russian file ru/definitions.bin is distributed under CC BY-SA 4.0. The Russian file ru/yo-definitions.bin is distributed under CC BY-SA 4.0.
 
 Open English WordNet licence (WNDB_License.txt, release 2025-edition)
 
@@ -657,8 +657,8 @@ ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SO
 
 The name of Princeton University or Princeton may not be used in advertising or publicity pertaining to distribution of the software and/or database.  Title to copyright in this software, database and any associated documentation shall at all times remain with Princeton University and LICENSEE agrees to preserve same.
 
-Web adaptation, 2026. Generator, dictionary and interface based on Wordwisp v0.7.2.
-Engine source: https://github.com/AntonMiklushov/wordwisp/tree/8e82187b033d6351d2d1339879727d232d1148f0/engine/src/main/kotlin/com/miklushov/wordwisp/engine
+Web adaptation, 2026. Generator, dictionary and interface based on Wordwisp v0.7.4.
+Engine source: https://github.com/AntonMiklushov/wordwisp/tree/a80674241c816126fa3f2c80d90d979ddaefbcf1/engine/src/main/kotlin/com/miklushov/wordwisp/engine
 Browser source and build instructions: /wordwisp/tools/Browser.kt and /wordwisp/tools/build-engine.py
 GPL-3.0: /wordwisp/assets/daily/LICENSE.txt
 Kotlin/JS standard library, Copyright JetBrains s.r.o. and Kotlin Programming Language contributors.

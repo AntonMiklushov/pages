@@ -81,7 +81,7 @@
     const words=t(['ВЕСНА','ИСКРА','ОКЕАН','ВОЛНА'],['BLOOM','LIGHT','WATER','CLOUD']);
     const defs=words.map((word,i)=>{
       const order=route(5);
-      const glyphs=points.map((p,j)=>`<text style="font:500 45px Lexend,Rubik,sans-serif;opacity:.19" x="${p.x}" y="${p.y+14}" text-anchor="middle">${word[order.indexOf(j)]}</text>`).join('');
+      const glyphs=points.map((p,j)=>`<text style="font:500 45px Golos,sans-serif;opacity:.19" x="${p.x}" y="${p.y+14}" text-anchor="middle">${word[order.indexOf(j)]}</text>`).join('');
       return {order,html:`<symbol id="motif${i}" viewBox="0 0 300 300"><path opacity=".095" d="${goo(points,order.slice(0,3))}"/>${glyphs}</symbol>`};
     });
     const ornaments=[[84,37,77,0,-18],[318,100,88,1,16],[142,246,69,2,-9],[401,294,84,3,23]];
@@ -569,7 +569,7 @@
     if(!e.target.closest('.menu')) menu(false);
     const a=e.target.closest('a,button');
     if(!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    if(!a.matches('.sound,.glyph,.shuffle,.submit,.game-message,.stops button')) beat();
+    if(!a.matches('.sound,.glyph,.shuffle,.submit,.game-message,.stops button')) beat(a.matches('.close')?'close':'tap');
     if(a.dataset.preview) {
       e.preventDefault();
       if(!busy) transition(a.dataset.word,()=>{

@@ -1,4 +1,4 @@
-"""Build the web wheel using the Android v0.7.2 geometry and Kotlin/JS 2.2.20.
+"""Build the web wheel using the Android v0.7.4 geometry and Kotlin/JS 2.2.20.
 
 Usage and toolchain as in build-engine.py. No Compose or Android runtime is shipped.
 """
@@ -24,5 +24,5 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([*compiler, '-Xir-produce-js', '-Xir-dce', '-Xir-minimized-member-names',
                     '-Xinclude='+str(build/'ink.klib'), '-ir-output-dir', build/'js'], check=True)
     (here.parent/'assets/ink.js').write_text(
-        '// Wordwisp v0.7.2 · Kotlin/JS · GPL-3.0 · see daily/NOTICES.txt and ../tools/build-ink.py\n'
+        '// Wordwisp v0.7.4 · Kotlin/JS · GPL-3.0 · see daily/NOTICES.txt and ../tools/build-ink.py\n'
         + (build/'js/ink.js').read_text())

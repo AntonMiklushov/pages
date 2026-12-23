@@ -1,4 +1,4 @@
-// Wordwisp v0.7.2 · Kotlin/JS · GPL-3.0 · see daily/NOTICES.txt and ../tools/build-ink.py
+// Wordwisp v0.7.4 · Kotlin/JS · GPL-3.0 · see daily/NOTICES.txt and ../tools/build-ink.py
 //region block: polyfills
 (function () {
   if (typeof globalThis === 'object')
@@ -36,14 +36,15 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   //region block: pre-declaration
   initMetadataForInterface(CharSequence, 'CharSequence');
   initMetadataForClass(Char, 'Char');
-  initMetadataForInterface(KtList, 'List');
+  initMetadataForInterface(Collection, 'Collection');
+  initMetadataForInterface(KtList, 'List', VOID, VOID, [Collection]);
   initMetadataForObject(Unit, 'Unit');
-  initMetadataForClass(AbstractCollection, 'AbstractCollection');
-  initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection);
+  initMetadataForClass(AbstractCollection, 'AbstractCollection', VOID, VOID, [Collection]);
+  initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection, [AbstractCollection, Collection]);
   initMetadataForClass(IteratorImpl, 'IteratorImpl');
-  initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [AbstractMutableCollection, KtList]);
+  initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [AbstractMutableCollection, KtList, Collection]);
   initMetadataForCompanion(Companion);
-  initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [AbstractMutableList, KtList]);
+  initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [AbstractMutableList, KtList, Collection]);
   initMetadataForClass(Exception, 'Exception', Exception_init_$Create$, Error);
   initMetadataForClass(RuntimeException, 'RuntimeException', RuntimeException_init_$Create$, Exception);
   initMetadataForClass(IllegalArgumentException, 'IllegalArgumentException', IllegalArgumentException_init_$Create$, RuntimeException);
@@ -51,6 +52,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   initMetadataForClass(UnsupportedOperationException, 'UnsupportedOperationException', UnsupportedOperationException_init_$Create$, RuntimeException);
   initMetadataForClass(NoSuchElementException, 'NoSuchElementException', NoSuchElementException_init_$Create$, RuntimeException);
   initMetadataForClass(IndexOutOfBoundsException, 'IndexOutOfBoundsException', IndexOutOfBoundsException_init_$Create$, RuntimeException);
+  initMetadataForClass(ArithmeticException, 'ArithmeticException', ArithmeticException_init_$Create$, RuntimeException);
   initMetadataForClass(ClassCastException, 'ClassCastException', ClassCastException_init_$Create$, RuntimeException);
   initMetadataForClass(StringBuilder, 'StringBuilder', StringBuilder_init_$Create$, VOID, [CharSequence]);
   initMetadataForCompanion(Companion_0);
@@ -151,6 +153,9 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     checkStepIsPositive(step > 0, step);
     return Companion_instance_2.i(_this__u8e3s4.f_1, _this__u8e3s4.g_1, _this__u8e3s4.h_1 > 0 ? step : -step | 0);
   }
+  function coerceAtLeast(_this__u8e3s4, minimumValue) {
+    return _this__u8e3s4 < minimumValue ? minimumValue : _this__u8e3s4;
+  }
   function coerceIn(_this__u8e3s4, minimumValue, maximumValue) {
     if (minimumValue > maximumValue)
       throw IllegalArgumentException_init_$Create$_0('Cannot coerce value to an empty range: maximum ' + maximumValue + ' is less than minimum ' + minimumValue + '.');
@@ -159,9 +164,6 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     if (_this__u8e3s4 > maximumValue)
       return maximumValue;
     return _this__u8e3s4;
-  }
-  function coerceAtLeast(_this__u8e3s4, minimumValue) {
-    return _this__u8e3s4 < minimumValue ? minimumValue : _this__u8e3s4;
   }
   function _Char___init__impl__6a9atx(value) {
     return value;
@@ -176,6 +178,8 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   function Char() {
   }
   function KtList() {
+  }
+  function Collection() {
   }
   function toString_0(_this__u8e3s4) {
     var tmp1_elvis_lhs = _this__u8e3s4 == null ? null : toString_1(_this__u8e3s4);
@@ -490,6 +494,12 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   function collectionToArray(collection) {
     return collectionToArrayCommonImpl(collection);
   }
+  function checkCountOverflow(count) {
+    if (count < 0) {
+      throwCountOverflow();
+    }
+    return count;
+  }
   function AbstractMutableCollection() {
     AbstractCollection.call(this);
   }
@@ -733,6 +743,29 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   function IndexOutOfBoundsException() {
     captureStack(this, IndexOutOfBoundsException);
   }
+  function ArithmeticException_init_$Init$($this) {
+    RuntimeException_init_$Init$($this);
+    ArithmeticException.call($this);
+    return $this;
+  }
+  function ArithmeticException_init_$Create$() {
+    var tmp = ArithmeticException_init_$Init$(objectCreate(protoOf(ArithmeticException)));
+    captureStack(tmp, ArithmeticException_init_$Create$);
+    return tmp;
+  }
+  function ArithmeticException_init_$Init$_0(message, $this) {
+    RuntimeException_init_$Init$_0(message, $this);
+    ArithmeticException.call($this);
+    return $this;
+  }
+  function ArithmeticException_init_$Create$_0(message) {
+    var tmp = ArithmeticException_init_$Init$_0(message, objectCreate(protoOf(ArithmeticException)));
+    captureStack(tmp, ArithmeticException_init_$Create$_0);
+    return tmp;
+  }
+  function ArithmeticException() {
+    captureStack(this, ArithmeticException);
+  }
   function ClassCastException_init_$Init$($this) {
     RuntimeException_init_$Init$($this);
     ClassCastException.call($this);
@@ -863,6 +896,9 @@ if (typeof ArrayBuffer.isView === 'undefined') {
       destination[_unary__edvuaz] = iterator.d();
     }
     return destination;
+  }
+  function throwCountOverflow() {
+    throw ArithmeticException_init_$Create$_0('Count overflow has happened.');
   }
   function IntIterator() {
   }
@@ -1004,37 +1040,96 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     // Inline function 'kotlin.comparisons.maxOf' call
     var b = diameter - spacing;
     var range = Math.max(1.0, b);
+    var released = reach < 1.0;
+    var tmp0 = until(0, xy.length / 3 | 0);
+    var tmp$ret$1;
+    $l$block: {
+      // Inline function 'kotlin.collections.count' call
+      var tmp;
+      if (isInterface(tmp0, Collection)) {
+        tmp = tmp0.k();
+      } else {
+        tmp = false;
+      }
+      if (tmp) {
+        tmp$ret$1 = 0;
+        break $l$block;
+      }
+      var count = 0;
+      var inductionVariable = tmp0.f_1;
+      var last = tmp0.g_1;
+      if (inductionVariable <= last)
+        do {
+          var element = inductionVariable;
+          inductionVariable = inductionVariable + 1 | 0;
+          var it = element;
+          if (xy[imul(3, it) + 2 | 0] >= 0.0) {
+            count = count + 1 | 0;
+            checkCountOverflow(count);
+          }
+        }
+         while (!(element === last));
+      tmp$ret$1 = count;
+    }
+    var links = tmp$ret$1;
     get_outlines().q1_1 = 0;
     var prev = null;
     var radius = 0.0;
     var nestedLast = xy.length - 1 | 0;
-    var inductionVariable = 0;
-    var last = getProgressionLastElement(0, nestedLast, 3);
-    if (inductionVariable <= last)
-      do {
-        var i = inductionVariable;
-        inductionVariable = inductionVariable + 3 | 0;
+    var inductionVariable_0 = 0;
+    var last_0 = getProgressionLastElement(0, nestedLast, 3);
+    if (inductionVariable_0 <= last_0)
+      $l$loop: do {
+        var i = inductionVariable_0;
+        inductionVariable_0 = inductionVariable_0 + 3 | 0;
         var target = new Offset(xy[i], xy[i + 1 | 0]);
         var growth = xy[i + 2 | 0];
-        var last_0 = prev;
-        var at = last_0 == null || reach === 1.0 ? target : growth < 0.0 ? last_0.o2(target.m2(last_0).n2(reach)) : last_0.o2(target.m2(new Offset(xy[i - 3 | 0], xy[i - 2 | 0])).n2(reach));
-        var stretch = last_0 == null ? 0.0 : (at.m2(last_0).p2() - spacing) / range;
-        if (growth < 0.0 && !(last_0 == null)) {
+        var last_1 = prev;
+        if (growth < 0.0 && !(last_1 == null)) {
+          var tip = new Offset(xy[i - 3 | 0], xy[i - 2 | 0]);
+          var at = released ? last_1.o2(target.m2(tip).n2(coerceAtLeast(1.0 - (1.0 - reach) * links, 0.0))) : target;
           var r = -growth * cap * reach;
-          if (at.m2(last_0).p2() + r > radius) {
-            tailShape(path, get_outlines(), last_0, radius, at, r, stretch);
+          var length = at.m2(last_1).p2();
+          if (length + r > radius) {
+            tailShape(path, get_outlines(), last_1, radius, at, r, (length - spacing) / range);
           }
-        } else {
-          var r_0 = wheelDiscRadius(i === 0) * scale * growth * reach;
-          circlePath(path, at, r_0);
-          if (!(last_0 == null)) {
-            strand(path, get_outlines(), last_0, radius, at, r_0, cap * reach, stretch, reach);
-          }
-          radius = r_0;
-          prev = at;
+          continue $l$loop;
         }
+        var r_0 = wheelDiscRadius(i === 0) * scale * growth * reach;
+        var left = released && !(last_1 == null) ? coerceIn((reach - ((i / 3 | 0) - 1.0) / links) * links, 0.0, 1.0) : 1.0;
+        var tmp_0;
+        if (last_1 == null || left === 1.0) {
+          tmp_0 = target;
+        } else {
+          // Inline function 'kotlin.comparisons.minOf' call
+          var b_0 = r_0 / 2.0;
+          var fade = Math.min(1.0, b_0);
+          tmp_0 = last_1.o2(target.m2(new Offset(xy[i - 3 | 0], xy[i - 2 | 0])).n2(left * fade * fade * fade * fade));
+        }
+        var at_0 = tmp_0;
+        if (left > 0.0) {
+          circlePath(path, at_0, r_0);
+        }
+        if (!(last_1 == null)) {
+          var tmp_1;
+          if (released) {
+            var tmp0_0 = cap * reach;
+            // Inline function 'kotlin.comparisons.minOf' call
+            var b_1 = radius;
+            // Inline function 'kotlin.comparisons.maxOf' call
+            var b_2 = Math.min(cap, b_1, r_0);
+            tmp_1 = Math.max(tmp0_0, b_2);
+          } else {
+            tmp_1 = cap;
+          }
+          var strand_0 = tmp_1;
+          var held = released ? coerceIn((reach - 0.815) / 0.235, 0.0, 1.0) : -1.0;
+          strand(path, get_outlines(), last_1, radius, at_0, r_0, strand_0, (at_0.m2(last_1).p2() - spacing) / range, left, held);
+        }
+        radius = r_0;
+        prev = at_0;
       }
-       while (!(i === last));
+       while (!(i === last_0));
     joinPath(path, get_outlines(), 0.6911765 * cap);
     return path.q2_1.toString();
   }
@@ -1136,11 +1231,13 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   }
   function tailShape(_this__u8e3s4, goo, last, radius, blob, r, stretch) {
     _init_properties_Wheel_kt__9rbecp();
-    strand(_this__u8e3s4, goo, last, radius, blob, r, r, stretch);
+    strand(_this__u8e3s4, goo, last, radius, blob, r, r, stretch, VOID, VOID, false);
     circlePath(_this__u8e3s4, blob, r);
   }
-  function strand(_this__u8e3s4, goo, from, a, to, b, scale, stretch, lengthFraction) {
+  function strand(_this__u8e3s4, goo, from, a, to, b, scale, stretch, lengthFraction, held, toLetter) {
     lengthFraction = lengthFraction === VOID ? 1.0 : lengthFraction;
+    held = held === VOID ? -1.0 : held;
+    toLetter = toLetter === VOID ? true : toLetter;
     _init_properties_Wheel_kt__9rbecp();
     var delta = to.m2(from);
     var distance = delta.p2();
@@ -1164,34 +1261,42 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     var normal = new Offset(-axis.l2_1, axis.k2_1);
     var narrow = scale * (0.62 - 0.345 * coerceIn(stretch, 0.0, 1.0));
     var room = coerceIn(((distance - ra - rb) / scale - 1.9) / 0.65, 0.0, 1.0);
-    // Inline function 'kotlin.math.pow' call
-    var this_0 = coerceIn((lengthFraction - 0.96) / 0.04, 0.0, 1.0);
-    var recoil = Math.pow(this_0, 3);
+    var filling = held >= 0.0 && held < 1.0;
     var tmp_0;
+    if (held >= 0.0) {
+      tmp_0 = held;
+    } else {
+      // Inline function 'kotlin.math.pow' call
+      var this_0 = coerceIn((lengthFraction - 0.96) / 0.04, 0.0, 1.0);
+      tmp_0 = Math.pow(this_0, 3);
+    }
+    var recoil = tmp_0;
+    var tmp_1;
     if (ra === rb && distance > ra + rb) {
+      var tmp0 = filling && distance > 5.0 * ra ? 0.3 : 0.04;
       // Inline function 'kotlin.comparisons.maxOf' call
       var b_2 = room * recoil;
-      tmp_0 = Math.max(0.04, b_2);
+      tmp_1 = Math.max(tmp0, b_2);
     } else {
-      tmp_0 = room * recoil;
+      tmp_1 = room * recoil;
     }
-    var flare = tmp_0;
+    var flare = tmp_1;
     var tangentCosine = (ra - rb) / distance;
-    var tmp_1;
+    var tmp_2;
     if (lengthFraction === 1.0) {
       // Inline function 'kotlin.math.abs' call
-      tmp_1 = 0.96 + 0.04 * Math.abs(tangentCosine);
+      tmp_2 = 0.96 + 0.04 * Math.abs(tangentCosine);
     } else {
-      tmp_1 = 1.0;
+      tmp_2 = 1.0;
     }
-    var common = tangentCosine * tmp_1;
+    var common = tangentCosine * tmp_2;
     // Inline function 'kotlin.comparisons.minOf' call
     var b_3 = 0.85 * (1.0 - narrow / ra);
     var ca = common + (Math.min(0.3, b_3) - common) * flare;
-    var tmp_2 = -common;
+    var tmp_3 = -common;
     // Inline function 'kotlin.comparisons.minOf' call
     var b_4 = 0.85 * (1.0 - narrow / rb);
-    var cb = tmp_2 + (Math.min(0.3, b_4) + common) * flare;
+    var cb = tmp_3 + (Math.min(0.3, b_4) + common) * flare;
     // Inline function 'kotlin.math.sqrt' call
     var x_0 = 1.0 - ca * ca;
     var sa = Math.sqrt(x_0);
@@ -1203,12 +1308,12 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     var span = right - left;
     // Inline function 'kotlin.comparisons.maxOf' call
     if (span <= 0.001 * Math.max(ra, rb)) {
-      var tmp_3 = ra > rb ? from : to;
+      var tmp_4 = ra > rb ? from : to;
       // Inline function 'kotlin.comparisons.maxOf' call
       var tmp$ret$12 = Math.max(ra, rb);
-      return goo.a3(tmp_3, tmp$ret$12);
+      return goo.a3(tmp_4, tmp$ret$12);
     }
-    var middle = coerceIn((distance + ra - rb) / 2.0, left + 0.3 * span, right - 0.3 * span);
+    var middle = coerceIn((distance + (ra - rb) * (filling ? 0.5 : 1.0)) / 2.0, left + 0.3 * span, right - 0.3 * span);
     var ya = ra * sa;
     var yb = rb * sb;
     var slope = (yb - ya) / span;
@@ -1216,25 +1321,26 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     var neck = shoulder + (narrow - shoulder) * flare;
     var neckSlope = slope * (1.0 - flare);
     var shape = goo.b3(from, axis, distance, ra, rb, ca, cb);
-    strand$half(middle, neck, flare, neckSlope, goo, shape, 0, left, ya, -ca / sa);
-    strand$half(middle, neck, flare, neckSlope, goo, shape, 8, right, yb, cb / sb);
-    var c = shape.l3_1;
+    shape.l3_1 = toLetter;
+    strand$half(middle, neck, flare, filling, ra, rb, neckSlope, goo, shape, 0, left, ya, -ca / sa);
+    strand$half(middle, neck, flare, filling, ra, rb, neckSlope, goo, shape, 8, right, yb, cb / sb);
+    var c = shape.m3_1;
     var start = strand$at(from, axis, normal, left, ya);
-    var tmp0 = axis.l2_1;
+    var tmp0_0 = axis.l2_1;
     // Inline function 'kotlin.math.atan2' call
     var x_2 = axis.k2_1;
-    var angle = Math.atan2(tmp0, x_2);
+    var angle = Math.atan2(tmp0_0, x_2);
     var degrees = 180.0 / 3.141592653589793;
     _this__u8e3s4.v2(start.k2_1, start.l2_1);
     strand$curve(c, _this__u8e3s4, from, axis, normal, 0, 1.0, false);
     strand$curve(c, _this__u8e3s4, from, axis, normal, 8, 1.0, true);
     if (rb > b) {
-      var tmp_4 = new Rect(to, rb);
+      var tmp_5 = new Rect(to, rb);
       // Inline function 'kotlin.math.acos' call
-      var tmp_5 = (angle - Math.acos(cb)) * degrees + 180.0;
+      var tmp_6 = (angle - Math.acos(cb)) * degrees + 180.0;
       // Inline function 'kotlin.math.acos' call
       var tmp$ret$15 = Math.acos(cb);
-      _this__u8e3s4.z2(tmp_4, tmp_5, 2.0 * tmp$ret$15 * degrees - 360.0, false);
+      _this__u8e3s4.z2(tmp_5, tmp_6, 2.0 * tmp$ret$15 * degrees - 360.0, false);
     } else {
       // Inline function 'kotlin.let' call
       var it = strand$at(from, axis, normal, right, -yb);
@@ -1243,12 +1349,12 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     strand$curve(c, _this__u8e3s4, from, axis, normal, 8, -1.0, false);
     strand$curve(c, _this__u8e3s4, from, axis, normal, 0, -1.0, true);
     if (ra > a) {
-      var tmp_6 = new Rect(from, ra);
+      var tmp_7 = new Rect(from, ra);
       // Inline function 'kotlin.math.acos' call
-      var tmp_7 = (angle - Math.acos(ca)) * degrees;
+      var tmp_8 = (angle - Math.acos(ca)) * degrees;
       // Inline function 'kotlin.math.acos' call
       var tmp$ret$19 = Math.acos(ca);
-      _this__u8e3s4.z2(tmp_6, tmp_7, 2.0 * tmp$ret$19 * degrees - 360.0, false);
+      _this__u8e3s4.z2(tmp_7, tmp_8, 2.0 * tmp$ret$19 * degrees - 360.0, false);
     } else if (flare === 0.0) {
       _this__u8e3s4.w2(from.k2_1, from.l2_1);
     }
@@ -1264,12 +1370,13 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     this.i3_1 = 0.0;
     this.j3_1 = 0.0;
     this.k3_1 = 0.0;
-    this.l3_1 = new Float32Array(16);
-    this.m3_1 = new Float32Array(136);
-    this.n3_1 = new Float32Array(544);
-    this.o3_1 = new Float32Array(136);
+    this.l3_1 = true;
+    this.m3_1 = new Float32Array(16);
+    this.n3_1 = new Float32Array(136);
+    this.o3_1 = new Float32Array(544);
     this.p3_1 = new Float32Array(136);
-    this.q3_1 = booleanArray(136);
+    this.q3_1 = new Float32Array(136);
+    this.r3_1 = booleanArray(136);
   }
   function bezier($this, c, i, t) {
     var u = 1.0 - t;
@@ -1300,7 +1407,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     } else {
       var k = u < half ? u / 20 : (108 - u) / 20;
       var sign = u < half ? 1.0 : -1.0;
-      bezier($this, s.l3_1, k <= 1.0 ? 0 : 8, k <= 1.0 ? k : 2.0 - k);
+      bezier($this, s.m3_1, k <= 1.0 ? 0 : 8, k <= 1.0 ? k : 2.0 - k);
       // Inline function 'kotlin.math.sqrt' call
       var x = $this.b2_1 * $this.b2_1 + $this.c2_1 * $this.c2_1;
       var length = Math.sqrt(x) * ($this.b2_1 < 0.0 ? -1.0 : 1.0);
@@ -1338,7 +1445,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     var d = Math.max(a, 1.0E-6);
     var mx = (b_0 ? qx - s.g3_1 : qx) / d;
     var my = qy / d;
-    var c = s.l3_1;
+    var c = s.m3_1;
     var tmp;
     var tmp_0;
     if (s.g3_1 > 0.0) {
@@ -1408,6 +1515,18 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     $this.g2_1 = s.f3_1 * mx + s.e3_1 * my;
     return best;
   }
+  function passes($this, s, px, py, other) {
+    var from = passes$foreign(other, px, py, $this, s.c3_1, s.d3_1, s.h3_1);
+    var tmp;
+    if (s.l3_1) {
+      // Inline function 'kotlin.comparisons.maxOf' call
+      var b = passes$foreign(other, px, py, $this, s.c3_1 + s.e3_1 * s.g3_1, s.d3_1 + s.f3_1 * s.g3_1, s.i3_1);
+      tmp = Math.max(from, b);
+    } else {
+      tmp = from;
+    }
+    return tmp;
+  }
   function roll($this, i, place) {
     var s = $this.p1_1.l(i);
     at($this, s, place);
@@ -1432,6 +1551,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     if ($this.h2_1 < -0.02)
       return Unit_instance;
     var r = $this.r1_1;
+    var passed = 0.0;
     var inductionVariable_0 = 0;
     if (inductionVariable_0 <= 7)
       $l$loop_0: do {
@@ -1452,6 +1572,10 @@ if (typeof ArrayBuffer.isView === 'undefined') {
                 least = d;
                 mx = $this.f2_1;
                 my = $this.g2_1;
+                var tmp0_0 = passes($this, s, $this.v1_1, $this.w1_1, $this.p1_1.l(j_0));
+                // Inline function 'kotlin.comparisons.maxOf' call
+                var b_0 = passes($this, $this.p1_1.l(j_0), $this.v1_1 + r * $this.x1_1 - d * $this.f2_1, $this.w1_1 + r * $this.y1_1 - d * $this.g2_1, s);
+                passed = Math.max(tmp0_0, b_0);
               }
             }
           }
@@ -1463,17 +1587,18 @@ if (typeof ArrayBuffer.isView === 'undefined') {
         var along = qx * $this.x1_1 + qy * $this.y1_1;
         if (along <= 1.0E-6)
           break $l$loop_0;
-        var tmp0_0 = r;
+        var tmp0_1 = r;
         // Inline function 'kotlin.comparisons.minOf' call
-        var b_0 = (qx * qx + qy * qy) / (2.0 * along);
-        r = Math.min(tmp0_0, b_0);
+        var b_1 = (qx * qx + qy * qy) / (2.0 * along);
+        r = Math.min(tmp0_1, b_1);
       }
        while (inductionVariable_0 <= 7);
     $this.h2_1 = r;
     $this.j2_1 = r > $this.r1_1 - 0.02;
-    var small = 0.4019608 / 0.6911765 * $this.r1_1;
-    var closed = 0.5171569 / 0.6911765 * $this.r1_1;
-    var wide = 0.5661765 / 0.6911765 * $this.r1_1;
+    var k = 1.0 - (1.0 - 0.35) * passed;
+    var small = k * 0.4019608 / 0.6911765 * $this.r1_1;
+    var closed = k * 0.5171569 / 0.6911765 * $this.r1_1;
+    var wide = k * 0.5661765 / 0.6911765 * $this.r1_1;
     var tmp_0 = $this;
     var tmp_1;
     if ($this.j2_1) {
@@ -1510,22 +1635,22 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     tmp_1[_unary__edvuaz_1] = r;
   }
   function put($this, s, k, place) {
-    s.m3_1[k] = place;
-    s.n3_1[imul(4, k)] = $this.v1_1;
-    s.n3_1[imul(4, k) + 1 | 0] = $this.w1_1;
-    s.n3_1[imul(4, k) + 2 | 0] = $this.x1_1;
-    s.n3_1[imul(4, k) + 3 | 0] = $this.y1_1;
-    s.o3_1[k] = $this.h2_1;
-    s.p3_1[k] = $this.i2_1;
-    s.q3_1[k] = $this.j2_1;
+    s.n3_1[k] = place;
+    s.o3_1[imul(4, k)] = $this.v1_1;
+    s.o3_1[imul(4, k) + 1 | 0] = $this.w1_1;
+    s.o3_1[imul(4, k) + 2 | 0] = $this.x1_1;
+    s.o3_1[imul(4, k) + 3 | 0] = $this.y1_1;
+    s.p3_1[k] = $this.h2_1;
+    s.q3_1[k] = $this.i2_1;
+    s.r3_1[k] = $this.j2_1;
     if (!$this.j2_1) {
       keep($this, $this.i2_1);
     }
   }
   function edge($this, i, k) {
-    var before = $this.p1_1.l(i).o3_1[k] >= 0.0 && !$this.p1_1.l(i).q3_1[k];
-    var low = $this.p1_1.l(i).m3_1[k];
-    var high = (k + 1 | 0) < 136 ? $this.p1_1.l(i).m3_1[k + 1 | 0] : $this.p1_1.l(i).m3_1[0] + 136;
+    var before = $this.p1_1.l(i).p3_1[k] >= 0.0 && !$this.p1_1.l(i).r3_1[k];
+    var low = $this.p1_1.l(i).n3_1[k];
+    var high = (k + 1 | 0) < 136 ? $this.p1_1.l(i).n3_1[k + 1 | 0] : $this.p1_1.l(i).n3_1[0] + 136;
     // Inline function 'kotlin.repeat' call
     var inductionVariable = 0;
     if (inductionVariable < 9)
@@ -1567,7 +1692,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     roll($this, i, (low + high) / 2.0);
     if ($this.j2_1) {
       keep($this, $this.h2_1);
-    } else if ($this.h2_1 >= $this.p1_1.l(i).o3_1[k]) {
+    } else if ($this.h2_1 >= $this.p1_1.l(i).p3_1[k]) {
       put($this, $this.p1_1.l(i), k, (low + high) / 2.0);
     }
   }
@@ -1587,12 +1712,12 @@ if (typeof ArrayBuffer.isView === 'undefined') {
         inductionVariable = inductionVariable + 1 | 0;
         var e = (k + m | 0) % 136 | 0;
         if (1 <= m ? m <= n : false) {
-          $this.v1_1 = s.n3_1[imul(4, e)];
-          $this.w1_1 = s.n3_1[imul(4, e) + 1 | 0];
-          $this.x1_1 = s.n3_1[imul(4, e) + 2 | 0];
-          $this.y1_1 = s.n3_1[imul(4, e) + 3 | 0];
-          $this.h2_1 = s.o3_1[e];
-          $this.i2_1 = s.p3_1[e];
+          $this.v1_1 = s.o3_1[imul(4, e)];
+          $this.w1_1 = s.o3_1[imul(4, e) + 1 | 0];
+          $this.x1_1 = s.o3_1[imul(4, e) + 2 | 0];
+          $this.y1_1 = s.o3_1[imul(4, e) + 3 | 0];
+          $this.h2_1 = s.p3_1[e];
+          $this.i2_1 = s.q3_1[e];
           $this.j2_1 = false;
         } else {
           edge($this, i, m === 0 ? e : ((e + 136 | 0) - 1 | 0) % 136 | 0);
@@ -1722,8 +1847,29 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     var b = wy * dx - wx * dy < 0.0 ? -handle : handle;
     path.x2(px + a * uy, py - a * ux, x - b * wy, y + b * wx, x, y);
   }
+  function passes$foreign($other, $px, $py, this$0, cx, cy, r) {
+    if (passes$foreign$ends(cx, cy, $other.c3_1, $other.d3_1) || ($other.l3_1 && passes$foreign$ends(cx, cy, $other.c3_1 + $other.e3_1 * $other.g3_1, $other.d3_1 + $other.f3_1 * $other.g3_1)))
+      return 0.0;
+    // Inline function 'kotlin.math.sqrt' call
+    var x = ($px - cx) * ($px - cx) + ($py - cy) * ($py - cy);
+    var out = Math.sqrt(x) - r;
+    return coerceIn(1.0 - out / (0.2 * this$0.r1_1), 0.0, 1.0);
+  }
+  function passes$foreign$ends($cx, $cy, x, y) {
+    var tmp;
+    // Inline function 'kotlin.math.abs' call
+    var x_0 = x - $cx;
+    if (Math.abs(x_0) < 1.0) {
+      // Inline function 'kotlin.math.abs' call
+      var x_1 = y - $cy;
+      tmp = Math.abs(x_1) < 1.0;
+    } else {
+      tmp = false;
+    }
+    return tmp;
+  }
   function join$blocked(s, k) {
-    return s.o3_1[k % 136 | 0] >= 0.0 && !s.q3_1[k % 136 | 0];
+    return s.p3_1[k % 136 | 0] >= 0.0 && !s.r3_1[k % 136 | 0];
   }
   function Goo() {
     this.p1_1 = ArrayList_init_$Create$();
@@ -1760,6 +1906,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     s.e3_1 = axis.k2_1;
     s.f3_1 = axis.l2_1;
     s.g3_1 = length;
+    s.l3_1 = true;
     s.h3_1 = ra;
     s.i3_1 = rb;
     var tmp = s;
@@ -1774,8 +1921,8 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   protoOf(Goo).a3 = function (center, r) {
     this.b3(center, new Offset(1.0, 0.0), 0.0, r, r, 1.0, 1.0);
   };
-  protoOf(Goo).r3 = function (s, i, x0, y0, x1, y1, x2, y2, x3, y3) {
-    var c = s.l3_1;
+  protoOf(Goo).s3 = function (s, i, x0, y0, x1, y1, x2, y2, x3, y3) {
+    var c = s.m3_1;
     c[i] = x0;
     c[i + 1 | 0] = y0;
     c[i + 2 | 0] = x1;
@@ -1785,7 +1932,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
     c[i + 6 | 0] = x3;
     c[i + 7 | 0] = y3;
   };
-  protoOf(Goo).s3 = function (path) {
+  protoOf(Goo).t3 = function (path) {
     if (this.q1_1 < 2)
       return Unit_instance;
     this.t1_1 = 0;
@@ -1811,13 +1958,13 @@ if (typeof ArrayBuffer.isView === 'undefined') {
             var k_0 = inductionVariable_1;
             inductionVariable_1 = inductionVariable_1 + 1 | 0;
             var next = (k_0 + 1 | 0) % 136 | 0;
-            if (s.o3_1[k_0] >= 0.0 === s.o3_1[next] >= 0.0)
+            if (s.p3_1[k_0] >= 0.0 === s.p3_1[next] >= 0.0)
               continue $l$loop_0;
-            var under = s.o3_1[k_0] < 0.0 ? k_0 : next;
-            if (!s.q3_1[under === k_0 ? next : k_0])
+            var under = s.p3_1[k_0] < 0.0 ? k_0 : next;
+            if (!s.r3_1[under === k_0 ? next : k_0])
               continue $l$loop_0;
-            var low = s.m3_1[k_0];
-            var high = next > 0 ? s.m3_1[next] : s.m3_1[0] + 136;
+            var low = s.n3_1[k_0];
+            var high = next > 0 ? s.n3_1[next] : s.n3_1[0] + 136;
             // Inline function 'kotlin.repeat' call
             var inductionVariable_2 = 0;
             if (inductionVariable_2 < 9)
@@ -1847,45 +1994,45 @@ if (typeof ArrayBuffer.isView === 'undefined') {
             var next_0 = (k_1 + 1 | 0) % 136 | 0;
             var tmp;
             var tmp_0;
-            if (s.o3_1[k_1] >= 0.0 && s.o3_1[next_0] >= 0.0 && !s.q3_1[k_1] && !s.q3_1[next_0]) {
-              var tmp0 = s.p3_1[k_1];
+            if (s.p3_1[k_1] >= 0.0 && s.p3_1[next_0] >= 0.0 && !s.r3_1[k_1] && !s.r3_1[next_0]) {
+              var tmp0 = s.q3_1[k_1];
               // Inline function 'kotlin.comparisons.maxOf' call
-              var b = s.p3_1[next_0];
+              var b = s.q3_1[next_0];
               tmp_0 = Math.max(tmp0, b) > 0.0;
             } else {
               tmp_0 = false;
             }
             if (tmp_0) {
               // Inline function 'kotlin.math.abs' call
-              var x = s.p3_1[k_1] - s.p3_1[next_0];
+              var x = s.q3_1[k_1] - s.q3_1[next_0];
               tmp = Math.abs(x) > 0.04 * this.r1_1;
             } else {
               tmp = false;
             }
             if (tmp) {
-              var to = next_0 > 0 ? s.m3_1[next_0] : s.m3_1[0] + 136;
+              var to = next_0 > 0 ? s.n3_1[next_0] : s.n3_1[0] + 136;
               var inductionVariable_4 = 1;
               if (inductionVariable_4 <= 6)
                 do {
                   var t = inductionVariable_4;
                   inductionVariable_4 = inductionVariable_4 + 1 | 0;
-                  roll(this, i, s.m3_1[k_1] + (to - s.m3_1[k_1]) * t / 7.0);
+                  roll(this, i, s.n3_1[k_1] + (to - s.n3_1[k_1]) * t / 7.0);
                   keep(this, this.i2_1);
                 }
                  while (inductionVariable_4 <= 6);
             }
-            if (s.o3_1[k_1] >= 0.0 && s.o3_1[next_0] >= 0.0 && !(s.q3_1[k_1] === s.q3_1[next_0])) {
+            if (s.p3_1[k_1] >= 0.0 && s.p3_1[next_0] >= 0.0 && !(s.r3_1[k_1] === s.r3_1[next_0])) {
               edge(this, i, k_1);
               keep(this, this.h2_1);
             }
-            var before = s.o3_1[((k_1 + 136 | 0) - 1 | 0) % 136 | 0];
+            var before = s.p3_1[((k_1 + 136 | 0) - 1 | 0) % 136 | 0];
             var tmp_1;
-            var tmp_2 = s.o3_1[k_1];
-            var tmp2 = s.o3_1[next_0];
+            var tmp_2 = s.p3_1[k_1];
+            var tmp2 = s.p3_1[next_0];
             // Inline function 'kotlin.comparisons.maxOf' call
             var c = -0.2 * this.r1_1;
             if (tmp_2 >= Math.max(before, tmp2, c)) {
-              tmp_1 = !s.q3_1[k_1];
+              tmp_1 = !s.r3_1[k_1];
             } else {
               tmp_1 = false;
             }
@@ -1923,12 +2070,12 @@ if (typeof ArrayBuffer.isView === 'undefined') {
   function joinPath(_this__u8e3s4, goo, ball) {
     _init_properties_Wheel_kt__9rbecp();
     goo.r1_1 = ball;
-    goo.s3(_this__u8e3s4);
+    goo.t3(_this__u8e3s4);
   }
   function strand$at($from, axis, normal, x, y) {
     return $from.o2(axis.n2(x)).o2(normal.n2(y));
   }
-  function strand$half(middle, neck, flare, neckSlope, $goo, shape, i, x, y, slopeAtRim) {
+  function strand$half(middle, neck, flare, filling, ra, rb, neckSlope, $goo, shape, i, x, y, slopeAtRim) {
     var handle = (middle - x) / 3.0;
     var rim = y + (neck - y) / 3.0;
     var flat = neck + (y - neck) / 3.0;
@@ -1938,7 +2085,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
       var drop = -handle * slopeAtRim;
       back = handle * 1.4;
       var tmp;
-      if (flare === 1.0 && drop > 0.0) {
+      if ((flare === 1.0 || (filling && ra === rb)) && drop > 0.0) {
         var tmp_0 = handle;
         // Inline function 'kotlin.comparisons.minOf' call
         var b = 0.75 * (y - neck) / drop;
@@ -1958,7 +2105,7 @@ if (typeof ArrayBuffer.isView === 'undefined') {
       flat = coerceIn(tmp_1, tmp_2, tmp$ret$2);
       handle = ahead;
     }
-    $goo.r3(shape, i, x, y, x + handle, rim, middle - back, flat, middle, neck);
+    $goo.s3(shape, i, x, y, x + handle, rim, middle - back, flat, middle, neck);
   }
   function strand$curve(c, $this_strand, $from, axis, normal, i, side, reverse) {
     var p = reverse ? strand$at($from, axis, normal, c[i], side * c[i + 1 | 0]) : strand$at($from, axis, normal, c[i + 6 | 0], side * c[i + 7 | 0]);

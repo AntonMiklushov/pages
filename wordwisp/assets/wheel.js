@@ -1,4 +1,4 @@
-// Adapted from Wordwisp v0.7.2, ui/Wheel.kt and ui/Feedback.kt (GPL-3.0).
+// Adapted from Wordwisp v0.7.4, ui/Wheel.kt and ui/Feedback.kt (GPL-3.0).
 'use strict';
 const WW = (() => {
   const $ = (s, root = document) => root.querySelector(s);
@@ -18,36 +18,13 @@ const WW = (() => {
     save('sound', value);
     $('.sound').setAttribute('aria-pressed', value);
   }
-  // 15 ms filtered impulse and sine, generated on demand, with the game's pitch steps.
-  const clips = new Map();
-  function tick(pitch, gain, delay = 0, snap = .30) {
-    const rate = 48000;
-    const key = pitch + '/' + snap;
+  // Feedback.kt palette, generated on demand: tick (filtered impulse and sine body, optional
+  // glide), ring (decaying sine) and plink (both).
+  const clips = new Map(), rate = 48000;
+  function play(key, gain, delay, seconds, fill) {
     if (!clips.has(key)) {
-      const buf = ctx.createBuffer(1, rate * .015, rate);
-      const pcm = buf.getChannelData(0);
-      function filter(freq, q, band) {
-        const w = 2 * Math.PI * freq / rate, a = Math.sin(w) / q;
-        const b = (band ? a : (1 - Math.cos(w)) / 2) / (1 + a);
-        const c = 2 * Math.cos(w) / (1 + a), d = (1 - a) / (1 + a);
-        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-        return x => {
-          const y = b * (band ? x - x2 : x + 2*x1 + x2) + c*y1 - d*y2;
-          x2=x1; x1=x; y2=y1; y1=y;
-          return y;
-        };
-      }
-      const band = filter(3000*pitch, 3, true), lowpass = filter(10000, Math.SQRT2, false);
-      let low = 0, noise = 29;
-      for (let i=0; i<pcm.length; i++) {
-        const time = i/rate;
-        noise = Math.imul(noise, 1664525) + 1013904223 | 0;
-        const transient = snap * band(noise / 2147483648) * Math.exp(-time/.0018);
-        const body = .11 * Math.sin(2*Math.PI*1450*pitch*time) * Math.exp(-time/.003);
-        const sample = (transient+body) * Math.min(1,time/.0003,(.015-time)/.002);
-        low += (1-Math.exp(-2*Math.PI*350/rate))*(sample-low);
-        pcm[i] = lowpass(sample-low);
-      }
+      const buf = ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+      fill(buf.getChannelData(0));
       clips.set(key, buf);
     }
     const source = ctx.createBufferSource(), volume = ctx.createGain();
@@ -56,6 +33,42 @@ const WW = (() => {
     source.connect(volume).connect(ctx.destination);
     source.start(ctx.currentTime + delay/1000);
   }
+  function filter(freq, q, band) {
+    const w = 2 * Math.PI * freq / rate, a = Math.sin(w) / q;
+    const b = (band ? a : (1 - Math.cos(w)) / 2) / (1 + a);
+    const c = 2 * Math.cos(w) / (1 + a), d = (1 - a) / (1 + a);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    return x => {
+      const y = b * (band ? x - x2 : x + 2*x1 + x2) + c*y1 - d*y2;
+      x2=x1; x1=x; y2=y1; y1=y;
+      return y;
+    };
+  }
+  function tick(pitch, gain, delay = 0, {snap=.30, band=3000, body=1450, glide=1, q=3} = {}) {
+    play([pitch,snap,band,body,glide,q].join('/'), gain, delay, .015, pcm => {
+      const bandpass = filter(band*pitch, q, true), lowpass = filter(10000, Math.SQRT2, false);
+      let low = 0, noise = 29, phase = 0;
+      for (let i=0; i<pcm.length; i++) {
+        const time = i/rate;
+        noise = Math.imul(noise, 1664525) + 1013904223 | 0;
+        const transient = snap * bandpass(noise / 2147483648) * Math.exp(-time/.0018);
+        const sine = .11 * Math.sin(phase) * Math.exp(-time/.003);
+        phase += 2*Math.PI*body*pitch*glide**(time/.015)/rate;
+        const sample = (transient+sine) * Math.min(1,time/.0003,(.015-time)/.002);
+        low += (1-Math.exp(-2*Math.PI*350/rate))*(sample-low);
+        pcm[i] = lowpass(sample-low);
+      }
+    });
+  }
+  function plink(pitch, gain, delay, hz, tau = 22) {
+    tick(pitch, gain, delay);
+    play('ring/'+hz+'/'+tau, gain*.2, delay, .006*tau, pcm => {
+      for (let i=0; i<pcm.length; i++) {
+        const time = i/rate;
+        pcm[i] = Math.sin(2*Math.PI*hz*time) * Math.min(1,time/.002) * Math.exp(-1000*time/tau);
+      }
+    });
+  }
   function beat(kind = 'select', index = 0) {
     if (!sound || !window.AudioContext || !navigator.userActivation?.hasBeenActive) return;
     try {
@@ -63,13 +76,16 @@ const WW = (() => {
       if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
       const step = 1.04 ** index;
       switch(kind) {
-        case 'win': for(let i=0;i<6;i++) tick(.91*1.08**i,.91,i*70); break;
-        case 'grid': tick(.94,1); tick(1.12,.95,70); break;
-        case 'bonus': tick(1,.71); tick(1.08,.64,60); break;
-        case 'miss': tick(.85,.78,0,.19); break;
-        case 'found': tick(.96,.72); break;
-        case 'shuffle': tick(1.05,.63); break;
-        case 'back': tick(.92*step,.7); break;
+        case 'win': [1,1.125,1.25,1.5,1.667,2].forEach((n,i)=>plink(.9*Math.sqrt(n),.85,i*70,1500*n,i===5?60:20)); break;
+        case 'grid': plink(1,.9,0,2200); break;
+        case 'bonus': plink(1,.75,0,2200,20); plink(1.2,.7,50,3300,20); break;
+        case 'miss': for(let i=0;i<3;i++) tick(.85,.78,i*16,{snap:.19}); break;
+        case 'found': for(let i=0;i<2;i++) tick(.8,.5-.05*i,i*40,{snap:.15}); break;
+        case 'shuffle': tick(.8*1.07**(index*3%8),.63,0,{band:2600+150*(index*5%8)}); break;
+        case 'hint': tick(.95,.92,0,{band:4000,body:2600,q:6}); break;
+        case 'back': tick(step,.7,0,{body:1334,glide:.6}); break;
+        case 'tap': tick(1,.85,0,{band:1800,body:1100,glide:1.4,q:1.2}); break;
+        case 'close': tick(1,.6,0,{band:1500,body:900,glide:.7,q:1.2}); break;
         default: tick(step,1);
       }
     } catch { /* Audio may be disabled by the embedding browser. */ }
@@ -99,14 +115,15 @@ const WW = (() => {
     if(!svg.firstElementChild) svg.append(document.createElementNS('http://www.w3.org/2000/svg','path'));
     svg.firstElementChild.setAttribute('d',goo(...args));
   }
-  // Spring(.8, 205) from Wheel.kt. The links contract toward the first letter.
+  // retractSpec from Wheel.kt: past 4 links the spring runs longer, so that no link shrinks faster.
   function release(svg,points,slots,tip) {
     if(!slots.length || motion.matches || !svg.isConnected) return;
     const trail=svg.cloneNode(true), start=performance.now();
+    const speed=Math.sqrt(205)/clamp(slots.length/3.5,1,2.5);
     trail.classList.add('release');
     svg.after(trail);
     function retract(now) {
-      const t=(now-start)*Math.sqrt(205)/1000;
+      const t=Math.max(0,now-start)*speed/1000;
       const reach=Math.exp(-.8*t)*(Math.cos(.6*t)+4/3*Math.sin(.6*t));
       if(reach<.015 || !trail.isConnected) { trail.remove(); return; }
       paintGoo(trail,points,slots,tip,1,reach);
@@ -193,7 +210,7 @@ const WW = (() => {
         const arc=change-Math.round(change);
         this.position(node,i);
         if(motion.matches) return;
-        if(i) setTimeout(()=>{if(node.isConnected) beat('shuffle');},35*i);
+        if(i) setTimeout(()=>{if(node.isConnected) beat('shuffle',i%8);},35*i);
         const frames=Array.from({length:31},(_,k)=>{
           // Slot travel follows the shortest angular route with the wheel spring.
           const time=k/60, f=k===30?1:1-Math.exp(-12*time)*(Math.cos(9*time)+4/3*Math.sin(9*time));

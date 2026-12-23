@@ -1,6 +1,7 @@
 // Run with node wordwisp/tools/check-engine.mjs. No puzzles are shipped as fixtures.
 // Compare the order, spelling, placement and wheel of each puzzle with the digest
 // from Android Engine.daily(tier, day) at Wordwisp v0.7.2, over multiple root cycles.
+// Later releases keep every Daily, so v0.7.4 must give the same digest.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -29,6 +30,9 @@ for (const lang of ['ru', 'en']) {
     game.daily(15, 1);
     assert.equal(game.classify('гул', []), 'bonus');
     assert.equal(game.classify('гул', ['гул']), 'found');
+    // Accepted since v0.7.3; checks that the dictionary is not older than the engine.
+    game.daily(5, 2);
+    assert.equal(game.classify('огр', []), 'bonus');
   }
 }
 assert.equal(digest.digest('hex'), '7a40436e01ccd5c2cbf210c29155633acc29b5761f5a0178c0303945f3c40594');

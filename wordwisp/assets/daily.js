@@ -101,7 +101,7 @@ WW.daily = (() => {
                 if(hinted!=null || node.textContent || wheel.locked) return;
                 hinted=id;
                 pick(false);
-                beat('grid');
+                beat('hint');
                 render(null,true);
                 animate(node,[{translate:'0 -10px',scale:.65},{translate:'0',scale:1.13},{translate:'0',scale:1}]);
                 animate(remaining,[{scale:.68},{scale:1.2},{scale:1}]);
