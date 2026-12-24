@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Круговорот новостей в тг каналах</title>
 <meta name="description" content="Круговорот новостей в тг каналах. Все события вымышлены, все совпадения случайны. Как считали на самом деле — в конце.">
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
 <style>
 :root{color-scheme:light dark;--paper:#fffdf5;--ink:#181916;--muted:#626459;--line:#22271d32;--panel:#f3f1e6;
       --yellow:#ffd400;--accent:#ad4114;--cool:#235bb4;--grey:#626d78;--chart:#2c7165}
@@ -225,10 +227,12 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 .flow .link.mutual{stroke:var(--cool);stroke-opacity:.9}
 .flow .node,.flow .name,.flow .hit{cursor:pointer;outline:0}
 .flow .hit{fill:transparent}
-.flow .node circle{stroke:var(--panel);stroke-width:2.5}
+.flow .node circle{stroke-width:2.5}
 .flow .node:hover circle,.flow .node:focus-visible circle,.flow .node.on circle{stroke:#fff}
 .flow .node .inside{font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.flow .label{fill:var(--ink);font-weight:650;text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-linejoin:round}
+.flow .label{fill:var(--ink);font-weight:650;text-anchor:middle}
+/* a shadow, not a dark outline: tools that repaint pages turn dark outlines white and drown the letters */
+.flow .name{filter:drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1px #0d0c0f)}
 .flow .name.hide,.flow .far .inside{display:none}
 .flow .active .node:not(.near):not(:focus-visible),.flow .active .name:not(.near){opacity:.16}
 .flow .active .link:not(.near){opacity:.1}
@@ -313,8 +317,7 @@ main.report-v3{display:block;max-width:none;padding:0;overflow-x:clip}
       background:linear-gradient(90deg,#0d0c0f calc(100% - 23rem),var(--sheet) 0)}
 .flow-stage{background:#0d0c0f}
 .flow .link{stroke-opacity:.6}
-.flow .node circle{stroke:#0d0c0f;stroke-width:3}
-.flow .label{stroke:#0d0c0f;font-weight:600}
+.flow .label{font-weight:600}
 .flow aside{align-self:start;position:sticky;top:0;max-height:100vh;background:var(--sheet);color:var(--press);padding:1.4rem 1.5rem}
 .flow aside p,.flow aside h4{color:var(--press)}
 .flow aside h3{font:600 1.75rem/1.1 var(--text);letter-spacing:-.015em;border-top:7px double var(--press);padding-top:.9rem;margin-bottom:.5rem}
@@ -559,7 +562,7 @@ else {
     }
     name.classed('hide', n => !n.spot);
     root.classed('far', k < .8);  // percentages too small to read
-    label.filter(n => n.spot).attr('font-size', font / k).attr('stroke-width', 4 / k)
+    label.filter(n => n.spot).attr('font-size', font / k)
       .each(function (n) {
         d3.select(this).selectAll('tspan').attr('x', n.spot.dx / k).attr('y', (_, i) => (n.spot.top + font - 2 + i * line) / k);
       });
