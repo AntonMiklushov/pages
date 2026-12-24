@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crystalraze — игра «три в ряд» из стекла</title>
+  <meta name="description" content="Стеклянные кристаллы, которые ломаются по-настоящему: трещины, осколки и свет рассчитаны трассировкой лучей. Бесплатная игра с открытым кодом, ранняя версия.">
+  <link rel="canonical" href="https://miklushov.com/ru/crystalraze/">
+  <link rel="alternate" hreflang="en" href="https://miklushov.com/crystalraze/">
+  <link rel="alternate" hreflang="ru" href="https://miklushov.com/ru/crystalraze/">
+  <link rel="alternate" hreflang="x-default" href="https://miklushov.com/crystalraze/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Crystalraze — игра «три в ряд» из стекла">
+  <meta property="og:description" content="Стеклянные кристаллы, которые ломаются по-настоящему: трещины, осколки и свет рассчитаны трассировкой лучей. Бесплатная игра с открытым кодом, ранняя версия.">
+  <meta property="og:url" content="https://miklushov.com/ru/crystalraze/">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:image" content="https://miklushov.com/crystalraze/assets/poster-ru.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/crystalraze/assets/icon.png" type="image/png">
+  <link rel="preload" href="/crystalraze/assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/crystalraze/assets/style.css?v=room2">
+  <script src="/crystalraze/assets/night.js?v=room2"></script>
+  <script defer src="/crystalraze/assets/engine.js?v=room2"></script>
+  <script defer src="/crystalraze/assets/sound.js?v=room2"></script>
+  <script defer src="/crystalraze/assets/page.js?v=room2"></script>
+</head>
+<body>
+  <a class="skip" href="#tetrahedron">К содержанию</a>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="stage" aria-hidden="true"></div>
+  <header class="bar">
+    <button type="button" class="glass live-only" id="sound" data-on="Звук" data-off="Без звука" aria-label="Звук">Звук</button>
+    <a class="glass" id="lang" href="/crystalraze/" hreflang="en" aria-label="EN, English">EN</a>
+  </header>
+  <main>
+    <section id="top" style="--long:3.4">
+      <div class="panel"><h1 id="name">Crystalraze</h1>
+        <img class="poster" src="/crystalraze/assets/poster-ru.jpg" width="1200" height="630" alt="Стеклянный кристалл за словом Crystalraze" loading="lazy">
+        <p>Три в&nbsp;ряд из&nbsp;стекла</p><noscript><p>Для живой сцены нужны JavaScript и&nbsp;WebGL&nbsp;2.</p></noscript></div>
+    </section>
+    <section id="tetrahedron" style="--long:2.6">
+      <div class="panel"><h2>Тетраэдр</h2><p>Нажмите, и&nbsp;он треснет.</p><button type="button" class="hit">Разбить тетраэдр</button></div>
+    </section>
+    <section id="cube" style="--long:3.4">
+      <div class="panel"><h2>Куб</h2><p>Листайте дальше.</p></div>
+    </section>
+    <section id="octahedron" style="--long:2.6">
+      <div class="panel"><h2>Октаэдр</h2><p>Нажмите и&nbsp;держите.</p><button type="button" class="hit">Держите, чтобы разбить октаэдр</button></div>
+    </section>
+    <section id="dodecahedron" style="--long:2.6">
+      <div class="panel"><h2>Додекаэдр</h2><p>Этот крепкий. Бейте трижды.</p><button type="button" class="hit">Ударить додекаэдр</button></div>
+    </section>
+    <section id="brilliant" style="--long:2.7">
+      <div class="panel"><h2>Бриллиант</h2><p>Ведите лучом по&nbsp;граням.</p></div>
+    </section>
+    <section id="prism" style="--long:3.4">
+      <div class="panel"><h2>Призма</h2><p>Осколки сходятся обратно.</p>
+        <div class="row"><a class="glass" href="https://github.com/AntonMiklushov/crystalraze">Код на GitHub</a><a class="glass" href="/ru/wordwisp/">Wordwisp</a><a class="glass" href="/crystalraze/assets/LICENSE.txt">Лицензия</a><a class="glass" href="/crystalraze/assets/manrope-OFL.txt">Лицензия шрифта</a></div></div>
+    </section>
+  </main>
+  <nav class="rail" aria-label="Кристаллы"><span class="glass line"></span><a class="glass gem" href="#top" aria-label="Начало"></a><a class="glass gem" href="#tetrahedron" aria-label="Тетраэдр"></a><a class="glass gem" href="#cube" aria-label="Куб"></a><a class="glass gem" href="#octahedron" aria-label="Октаэдр"></a><a class="glass gem" href="#dodecahedron" aria-label="Додекаэдр"></a><a class="glass gem" href="#brilliant" aria-label="Бриллиант"></a><a class="glass gem" href="#prism" aria-label="Призма"></a><i class="glass gem"></i></nav>
+</body>
+</html>
