@@ -402,6 +402,7 @@ main.report-v3{display:block;max-width:none;padding:0;overflow-x:clip}
 }
 
 html{scroll-padding-top:3.6rem}
+html.deck:has(#summary:not(.wait)) .bar{box-shadow:0 2px 0 var(--press)}  /* the sheet has the colour of the header */
 @media screen{.race ~ .band{min-height:calc(100svh - 3.6rem - var(--above,0px))}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:1rem;height:3.6rem;background:var(--sheet);color:var(--press);
@@ -594,6 +595,7 @@ else {
     return word.length < 6 && word === word.toUpperCase() ? word : word.slice(0, 1).toUpperCase();
   };
   const tag = (n, r) => pictures && n.percent ? Math.max(8.5, Math.min(15, r * .36)) : 0;  // its letter size
+  const sink = (n, r) => Math.max(0, .62 * tag(n, r) - .3 * r);  // how far it hangs below the edge, or it would hide a small picture
   links.forEach(l => { nodes[l.source].near.add(l.target); nodes[l.target].near.add(l.source); });
   const paper = '#0d0c0f';
   const tone = share => share === null ? ['#44505f', '#fff'] : share >= .5 ? ['#f9d0ac', '#121114']
@@ -609,11 +611,11 @@ else {
   const pen = document.createElement('canvas').getContext('2d');  // measures the names
   const sides = ['Вышло раньше', 'Вышло позже'].map((text, i) => Object.assign(make('div', text), {className: i ? 'side to' : 'side from', hidden: true}));
   stage.append(...sides);
-  let wide = 0, tall = 0, small = false, view = d3.zoomIdentity, picked = null, over = null, homes = true;
+  let wide = 0, tall = 0, small = false, quick = false, view = d3.zoomIdentity, picked = null, over = null, homes = true, polite = true, early = new Set(), ring = [0, 0, 0, 0], thorough = false, plan = null;
 
   const roof = r => r + (touch ? 8 : 18);  // the highest place of a circle, with room for the sway
   function arrange() {  // the resting places: linked channels close together, circles and names apart
-    wide = svgEl.clientWidth; small = wide < 560;
+    wide = svgEl.clientWidth; small = wide < 560; quick = wide < 480;  // a phone: fewer tries, or the page would open slowly
     tall = svgEl.clientHeight;
     pen.font = `650 100px ${getComputedStyle(svgEl).fontFamily}`;
     nodes.forEach(n => {
@@ -643,7 +645,7 @@ else {
     const boxes = () => nodes.forEach(n => {
       const named = main.has(n);
       n.box = {w: Math.max(named ? Math.max(n.size, n.width * n.font) : n.size, n.percent ? (2.8 * n.percent.length + 3.75) * tag(n, n.size) / 10 : 0) + 3, up: n.size + 2,
-        down: n.size + tag(n, n.size) * .8 + (named ? n.lines.length * (n.font + 1) + 8 : 4)};
+        down: n.size + sink(n, n.size) + tag(n, n.size) * .8 + (named ? n.lines.length * (n.font + 1) + 8 : 4)};
     });
     const keep = n => {
       n.x = clamp(n.x, n.box.w + 6, wide - n.box.w - 6);
@@ -663,14 +665,25 @@ else {
           else { const step = (a.y < b.y ? -y : y) / 4; a.y += step; b.y -= step; }
           keep(a); keep(b);
         } });
+        for (const {source: a, target: b, back} of links) {  // room for the arrow between them, with the tag of the upper one
+          const x = b.x - a.x, y = b.y - a.y, d = Math.hypot(x, y) || 1, high = y > 0 ? a : b;
+          const miss = a.size + b.size + (back ? 28 : 19) + Math.abs(y) / d * (sink(high, high.size) + tag(high, high.size) * .73) - d;
+          if (miss <= .5) continue;
+          shifted = true;
+          a.x -= x / d * miss / 4; a.y -= y / d * miss / 4; b.x += x / d * miss / 4; b.y += y / d * miss / 4;
+          keep(a); keep(b);
+        }
       }
     };
     // A small stage needs smaller circles, or the names do not fit: try several and keep the one that names the most.
     picked = null; over = null;
     sides.forEach(el => { el.hidden = true; });
     links.forEach(l => { l.goal ??= {}; l.hot = false; });
+    const unnamed = () => { names(); return d3.sum(nodes, n => !n.shown ? (quick ? .1 : .5 + (n.share ?? 0)) + n.deep ** 4 * 4 : (n.moved && !quick ? .04 : 0) + (n.vague ? .5 : 0) + (n.tight ? .15 + .3 * n.deep ** 2 : 0)); };
+    // a main channel without a name costs most; a name away from the usual place below its circle, or near a foreign one, costs too
     let best = null;
-    for (const [full, shift] of [[.6, 0], [.55, 0], [.5, .1], [.5, -.1], [.45, 0], [.45, .15], [.4, .05]]) {
+    polite = false; early.clear(); thorough = false; plan = null;
+    for (const [full, shift] of [[.6, 0], [.55, 0], [.5, .1], [.5, -.1], [.45, 0], [.45, .15], [.4, .05], ...quick ? [] : [[.5, .25], [.4, .3], [.55, .2], [.45, -.1], [.35, .1]]]) {
       spread(even + shift);
       boxes();
       for (let round = 0; round < 8 && d3.sum(nodes, n => 2 * n.box.w * (n.box.up + n.box.down)) > wide * tall * full; round++) {
@@ -680,22 +693,39 @@ else {
       settle();
       nodes.forEach(n => { n.goal = {x: n.x, y: n.y, z: n.deep, a: 1, r: n.size, f: n.font}; });
       for (homes of [true, false]) {
-        names();
-        const lost = d3.sum(nodes, n => n.shown ? 0 : .1 + n.deep ** 4 * 4);  // a main channel without a name costs most
+        const lost = unnamed();
         if (!best || lost < best.lost - .05) best = {lost, at: nodes.map(n => ({x: n.x, y: n.y, size: n.size, box: n.box})), homes};
       }
-      if (best.lost < .05) break;
+      if (best.lost < (quick ? .05 : .15)) break;
     }
     homes = best.homes;
-    nodes.forEach((n, i) => { Object.assign(n, best.at[i]); n.home = {x: n.x, y: n.y}; n.goal = {...n.home, z: n.deep, r: n.size}; });
+    nodes.forEach((n, i) => { Object.assign(n, best.at[i]); n.home = {x: n.x, y: n.y}; n.goal = {...n.home, z: n.deep, a: 1, r: n.size, f: n.font}; });
     bends();
+    // finer wishes about the places of the names count only as long as no name is lost by them
+    // a channel without a name, or with one too close to another, may choose its place before the others, if that helps
+    const repair = () => {
+      let lost = unnamed();
+      for (const n of nodes.filter(n => !n.shown || n.tight || n.vague)) {
+        if (early.has(n)) continue;
+        early.add(n);
+        const now = unnamed();
+        if (now < lost - .01) lost = now; else early.delete(n);
+      }
+      return lost;
+    };
+    if (quick) thorough = true;
+    else {
+      const plain = repair(), queue = [...early];
+      polite = true;
+      if (repair() > plain + .01) { polite = false; early = new Set(queue); }
+    }
   }
 
   const bow = (a, b, bend) => {  // points along an arrow
     const dx = b.x - a.x, dy = b.y - a.y, mx = (a.x + b.x) / 2 - dy * bend, my = (a.y + b.y) / 2 + dx * bend;
     return d3.range(.04, 1, .04).map(t => { const u = 1 - t; return [u * u * a.x + 2 * u * t * mx + t * t * b.x, u * u * a.y + 2 * u * t * my + t * t * b.y]; });
   };
-  function gather() {  // the picked channel goes to the middle, its links stand around it, the others step back
+  function gather(flip = 0, swap = 0, turn = 0, fine = 0, trial = false) {  // the picked channel goes to the middle, its links stand around it, the others step back
     // on a phone the panel covers the lower part of the screen
     const free = innerWidth > 800 ? tall : Math.min(tall, innerHeight * .58 - 66);
     const hub = nodes[picked], x0 = wide / 2, top = small ? 30 : 0, y0 = top + (free - top) / 2 - (small ? 8 : 0), from = [], both = [], to = [];
@@ -713,8 +743,10 @@ else {
     const under = small || both.length > 1 ? 0 : Math.atan2(hub.width * hub.goal.f + 10, hub.goal.r * 1.16 + tag(hub, hub.goal.r) * .8 + hub.goal.f * hub.lines.length * .5 + 6) * 180 / Math.PI;
     const lowest = {1: under ? 72 - under : 83, [-1]: under ? 107 - under : 83};
     const put = (list, middle, sign) => {
+      if (swap) list = list.map((_, i) => list[i ^ 1] ?? list[i]);
+      middle += sign * turn;
       let span = [0, 0, 74, 104, 128, 146][list.length] ?? 166;
-      if (middle === 0 || middle === 180) {  // too wide for the free part: the fan moves up
+      if (Math.abs(middle) < 45 || Math.abs(middle - 180) < 45) {  // too wide for the free part: the fan moves up
         const low = lowest[sign];
         span = Math.min(span, low + (sign > 0 ? 84 : 68));
         middle += sign * Math.min(0, low - span / 2);
@@ -726,13 +758,28 @@ else {
       const way = d3.cumsum(lap, (p, i) => i ? Math.hypot(p[0] - lap[i - 1][0], p[1] - lap[i - 1][1]) : 0);
       list.forEach((n, i) => {
         const p = lap[list.length < 2 ? 60 : Math.min(120, d3.bisectLeft(way, i / (list.length - 1) * way[120]))];
-        const near = small && list.length > 4 ? (i % 2 ? 1.1 : .84) : 1;  // two rows, or the names would not fit
-        n.goal = {x: x0 + p[0] * near, y: y0 + p[1] * near, z: .95, a: 1, r: Math.max(n.size, small ? 15 : 21), f: small ? 12.5 : 14.5};
+        const near = small && (list.length > 4 || flip) ? ((i + flip) % 2 ? 1.1 : .84) : 1;  // two rows, or the names would not fit
+        n.goal = {x: x0 + p[0] * near, y: y0 + p[1] * near, z: .95, a: 1, r: Math.max(n.size, small ? 15 - fine : 21), f: small ? 12.5 - 1.5 * fine : 14.5};
       });
     };
     put(from.sort(high), 180, -1); put(to.sort(high), 0, 1);
     put(both.filter((_, i) => i % 2 === 0), 90, 1); put(both.filter((_, i) => i % 2), 270, 1);
     sides[0].hidden = !from.length; sides[1].hidden = !to.length;
+    if (trial) {  // how well do the names of this order fit? Zero: none lies on an arrow or a circle
+      links.forEach(l => { l.hot = l.source === hub || l.target === hub; if (l.hot) l.goal.bend = l.source === hub ? .16 : -.16; });
+      nodes.forEach(n => { if (n !== hub && !hub.near.has(n.id)) n.goal.a = .45; });  // the others step back, wherever they are now
+      names(true);
+      const ring = nodes.filter(n => hub.near.has(n.id) || n === hub), size = n => n.goal.r * (n === hub ? 1.16 : 1);
+      const low = n => n.goal.y + n.goal.r + sink(n, n.goal.r), half = n => n.percent ? (.28 * n.percent.length + .375) * tag(n, n.goal.r) : 0;
+      let price = d3.sum(ring, n => n !== hub ? Math.max(0, n.price - 1) + (n.shown ? 0 : 20) : 0);
+      ring.forEach((p, i) => ring.slice(i + 1).forEach(q => { if (Math.hypot(p.goal.x - q.goal.x, p.goal.y - q.goal.y) < size(p) + size(q) + 6) price += 12; }));
+      for (const l of links) if (l.hot) {  // a circle or a tag on the arrow of another channel
+        const line = bow(l.source.goal, l.target.goal, l.goal.bend);
+        for (const n of ring) if (n !== hub && n !== l.source && n !== l.target
+          && line.some(([x, y]) => Math.hypot(x - n.goal.x, y - n.goal.y) < n.goal.r + 3 || Math.abs(x - n.goal.x) < half(n) + 2 && Math.abs(y - low(n)) < tag(n, n.goal.r) * .7 + 2)) price += 6;
+      }
+      return price;
+    }
     const rest = nodes.filter(n => !hub.near.has(n.id)).map(n => {
       // same direction as before, but the space inside the ring is squeezed into the space between the ring and the edge
       const dx = n.home.x - x0 || 1, dy = n.home.y - y0 || 1, wall = (dy > 0 ? tall - y0 - 14 : y0 - (small ? 40 : 54));
@@ -769,7 +816,18 @@ else {
     });
   }
   function aim(moved = true) {
-    if (picked !== null) gather();
+    if (picked !== null) {
+      let best = [0, 0, 0, 0], least = Infinity;
+      // on a phone several orders of the ring are tried until no name lies on an arrow; smaller letters are the last resort
+      const orders = [[0, 0, 0], [1, 0, 0], [0, 0, 9], [0, 0, -9], [0, 1, 0], [1, 0, -9], [1, 0, 9], [1, 1, 0], [0, 0, -18], [0, 0, 18], [0, 1, 9], [0, 1, -9], [1, 1, 9], [1, 0, -18], [0, 1, 18], [1, 1, -9]];
+      if (small && moved) search: for (const fine of [0, 1]) for (const order of orders) {
+        const price = gather(...order, fine, true);
+        if (price < least - .1) { least = price; best = [...order, fine]; }
+        if (least < .1) break search;
+      }
+      if (small && moved) ring = best;
+      gather(...ring);
+    }
     else { sides.forEach(el => { el.hidden = true; }); nodes.forEach(n => { n.goal = {...n.home, z: n.deep, a: 1, r: n.size, f: n.font}; }); }
     if (moved) bends();
     const close = over === null ? null : nodes[over].near;
@@ -788,45 +846,150 @@ else {
     });
     names(); paint(); pile(); wake();
   }
-  function names() {  // a name takes a free side of its circle, or hides; near channels choose first
+  // The graph of a phone at rest is crowded: a name may push its neighbours to their other places, a small one gives way to a main one.
+  function settled(look) {
+    const key = [view.x, view.y, view.k, wide, tall].join();
+    if (plan?.key !== key) {
+      const bigger = [...nodes].sort((a, b) => b.size - a.size), k = view.k;
+      // under a foreign circle, and closer to its middle than to the own one: that reads as the name of the other channel
+      const stray = (n, p) => nodes.some(o => {
+        if (o === n) return false;
+        const x = view.x + k * o.goal.x, low = view.y + k * (o.goal.y + o.goal.r), mid = (p.area[0] + p.area[2]) / 2;
+        return p.area[1] > low - 2 && p.area[1] < low + 20 && Math.abs(mid - x) < Math.abs(p.dx);
+      });
+      const all = nodes.map(n => {
+        const worth = .45 + 3.2 * (1 - bigger.indexOf(n) / nodes.length) ** 3 + (n.share >= .37 ? 2.5 : 0) + (bigger.indexOf(n) < 20 ? 1.5 : 0), places = look(n, false);
+        const free = places.filter(p => !p.hit && (p.cost < 1 || p.cost <= 1 && worth > 1.4)).map(p => ({...p, price: .5 * p.rate + (p.shared ? .4 : 0) + (stray(n, p) ? .45 : 0) + (p.top === places[0].top ? 0 : .2) + (p.dx === places[0].dx ? 0 : .02 + .002 * Math.abs(p.dx - places[0].dx))}));
+        return {n, worth, first: places[0], free: free.filter(p => p.price < worth), at: null, near: []};
+      }).sort((a, b) => b.worth - a.worth);
+      const over = (p, q, x, y) => p.area[0] - x < q.area[2] && q.area[0] - x < p.area[2] && p.area[1] - y < q.area[3] && q.area[1] - y < p.area[3];
+      const span = one => one.free.reduce((o, p) => [Math.min(o[0], p.area[0]), Math.min(o[1], p.area[1]), Math.max(o[2], p.area[2]), Math.max(o[3], p.area[3])], [1e9, 1e9, -1e9, -1e9]);
+      const spans = all.map(one => ({area: span(one)}));
+      all.forEach((a, i) => { a.near = all.filter((b, j) => i !== j && over(spans[i], spans[j], 10, 6)); });
+      const crowd = (one, p) => d3.sum(one.near, o => !o.at ? 0 : over(p, o.at, 0, 4) ? 1.2 : over(p, o.at, 10, 1) || over(p, o.at, 0, 6) ? .35 : 0);  // one above the other they read as one name
+      const cost = one => one.at ? one.at.price + crowd(one, one.at) / 2 : one.worth;  // each pair is counted from both sides
+      const clash = (one, p) => one.near.filter(o => o.at && over(p, o.at, 2, 1.5));
+      const best = one => {  // among the free places
+        let found = null, least = one.worth;
+        for (const p of one.free) {
+          const price = p.price + crowd(one, p);
+          if (price < least && !clash(one, p).length) { least = price; found = p; }
+        }
+        return found;
+      };
+      all.forEach(one => { one.at = best(one); });
+      // Several names often have to move together, so the search also takes steps that look worse at first, fewer and fewer of
+      // them. The numbers are not random: every visit shows the same picture.
+      const solo = (one, p) => p ? p.price + crowd(one, p) : one.worth;
+      const begin = all.map(one => one.at);
+      let seed = 7, sum = 0, least = 0, kept = begin;
+      const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const open = all.filter(one => one.free.length), steps = 10000;
+      for (let i = 0; i < 3 * steps && open.length; i++) {  // three runs from the same start, the best one counts
+        if (i % steps === 0) { all.forEach((one, j) => { one.at = begin[j]; }); sum = 0; }
+        const heat = .5 * (1 - i % steps / steps) ** 2 + .01, one = open[Math.floor(chance() * open.length)], p = one.free[Math.floor(chance() * one.free.length)];
+        if (p === one.at) continue;
+        const moved = clash(one, p), old = [one, ...moved].map(o => [o, o.at]);
+        let change = -solo(one, one.at);
+        one.at = null;
+        for (const o of moved) { change += o.worth - solo(o, o.at); o.at = null; }
+        change += solo(one, p);
+        one.at = p;
+        if (change > 0 && chance() >= Math.exp(-change / heat)) { old.forEach(([o, at]) => { o.at = at; }); continue; }
+        sum += change;
+        if (sum < least - 1e-6) { least = sum; kept = all.map(one => one.at); }
+      }
+      all.forEach((one, i) => { one.at = kept[i]; });
+      for (let round = 0, better = true; better && round < 5; round++) {
+        better = false;
+        for (const one of all) for (const p of one.free) {
+          if (p === one.at) continue;
+          const moved = clash(one, p);
+          if (d3.sum(moved, o => o.worth) > 2 * one.worth + 3) continue;
+          const touched = new Set([one, ...one.near, ...moved.flatMap(o => o.near)]), old = [...touched].map(o => [o, o.at]), before = d3.sum(touched, cost);
+          moved.forEach(o => { o.at = null; });
+          one.at = p;
+          moved.forEach(o => { o.at = best(o); });
+          if (d3.sum(touched, cost) < before - .01) better = true; else old.forEach(([o, at]) => { o.at = at; });
+        }
+      }
+      plan = {key, all: all.map(({n, at, first}) => [n, at, first])};
+    }
+    for (const [n, at, first] of plan.all) {
+      n.shown = Boolean(at);
+      Object.assign(n.goal, {tx: (at ?? first).dx, ty: (at ?? first).top, t: at ? .72 + .28 * clamp(n.goal.z) : 0});
+    }
+  }
+  function names(only = false) {  // a name takes a free side of its circle, or hides; near channels choose first
     const k = view.k, taken = sides.filter(el => !el.hidden).map(el => [el.offsetLeft - 6, 0, el.offsetLeft + el.offsetWidth + 6, el.offsetTop + el.offsetHeight + 4]), sx = n => view.x + k * n.goal.x, sy = n => view.y + k * n.goal.y;
     const sure = n => n.id === over || (picked === null ? over !== null && nodes[over].near.has(n.id) : nodes[picked].near.has(n.id));
     const covers = (o, x0, y0, x1, y1) => {  // would the name lie on the percentage tag of another channel?
-      const f = o.goal.a < .5 ? 0 : tag(o, o.goal.r * k), y = sy(o) + o.goal.r * k;
+      const f = o.goal.a < .5 ? 0 : tag(o, o.goal.r * k), y = sy(o) + o.goal.r * k + sink(o, o.goal.r * k);
       return f && x0 < sx(o) + f * 1.3 && x1 > sx(o) - f * 1.3 && y0 < y + f * .8 && y1 > y - f * .7;
     };
-    const rank = n => (n.id === over ? 4 : n.id === picked ? 3 : sure(n) ? 2 : 0) + n.goal.r / 100;
+    const rank = n => (n.id === over ? 4 : n.id === picked ? 3 : sure(n) ? 2 : picked === null && over === null && early.has(n) ? 1 : 0) + n.goal.r / 100;
     // the arrows in focus: a name may touch neither their lines nor, still less, their heads
     const wires = links.filter(l => l.hot).map(l => {
-      const [a, b] = [l.source, l.target].map(n => ({x: sx(n), y: sy(n), r: n.goal.r * k + 5}));
+      const [a, b] = [l.source, l.target].map(n => ({x: sx(n), y: sy(n), r: n.goal.r * k + 5, tag: tag(n, n.goal.r * k)}));
       const line = bow(a, b, l.goal.bend).filter(([x, y]) => Math.hypot(x - a.x, y - a.y) > a.r && Math.hypot(x - b.x, y - b.y) > b.r);
-      return {line, heads: line.length ? [line.at(-1), ...l.back ? [line[0]] : []] : []};
+      const near = o => line.filter(([x, y]) => Math.hypot(x - o.x, y - o.y) < o.r + 15 + (y > o.y ? o.tag : 0));
+      return {line, heads: [...near(b), ...l.back ? near(a) : []]};
     });
+    // at rest: the arrows of each channel, which its own name should rather leave free
+    const own = new Map(nodes.map(n => [n, []]));
+    if (picked === null && over === null) for (const l of links) if (Number.isFinite(l.goal.bend)) {
+      const [a, b] = [l.source, l.target].map(n => ({x: sx(n), y: sy(n), r: n.goal.r * k})), line = bow(a, b, l.goal.bend);
+      line.seen = line.filter(p => [a, b].every(o => Math.hypot(p[0] - o.x, p[1] - o.y) > o.r));
+      own.get(l.source).push(line); own.get(l.target).push(line);
+    }
+    const away = (o, x0, y0, x1, y1) => {  // from a name to a circle with its tag
+      const x = sx(o), y = sy(o), r = o.goal.r * k * (o.id === picked ? 1.16 : 1), f = tag(o, r), low = y + r + sink(o, r);
+      const round = Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1)) - r;
+      if (!f) return round;
+      const half = (.28 * o.percent.length + .375) * f, gap = (a, b, c, d) => Math.max(0, a - d, c - b);
+      return Math.min(round, Math.hypot(gap(x - half, x + half, x0, x1), gap(low - .62 * f, low + .73 * f, y0, y1)));
+    };
+    const lit = o => (picked !== null || over !== null) && o.goal.a >= .5;
     const touches = (points, x0, y0, x1, y1, by) => points.some(([x, y]) => x > x0 - by && x < x1 + by && y > y0 - by && y < y1 + by);
     const floor = picked !== null && innerWidth <= 800 ? Math.min(tall, innerHeight * .58 - 58) : tall;  // the panel covers the rest
     // at rest the layout has kept the place below most circles: first all who can take it, then the others look around
-    const queue = [...nodes].sort((a, b) => rank(b) - rank(a)), turns = homes && picked === null && over === null ? [true, false] : [false];
+    const queue = nodes.filter(n => !only || sure(n)).sort((a, b) => rank(b) - rank(a)), turns = homes && picked === null && over === null ? [true, false] : [false];
     nodes.forEach(n => { n.shown = false; });
-    for (const home of turns) for (const n of queue) {
-      if (n.shown) continue;
+    const look = (n, home) => {  // every place a name could take, with its price
       const x = sx(n), y = sy(n), r = n.goal.r * k * (n.id === picked ? 1.16 : 1) + (n.id === picked ? 3 : 0), line = n.goal.f + 1, h = n.lines.length * line, w = n.width * n.goal.f + 2;
       const slide = clamp(clamp(x, w + 3, wide - w - 3) - x, -w, w);  // stay on the stage near its sides
-      const spots = [[slide, r + 3 + tag(n, r) * .8], [slide, -r - h - 3], [r + w + 5, -h / 2], [-r - w - 5, -h / 2],
+      // only the circles a name could reach at all
+      const around = nodes.filter(o => o !== n && Math.abs(sx(o) - x) < r + 2 * w + 40 + o.goal.r * k && Math.abs(sy(o) - y) < r + h + 50 + o.goal.r * k);
+      const places = [[slide, r + 3 + sink(n, r) + tag(n, r) * .8], [slide, -r - h - 3], [r + w + 5, -h / 2], [-r - w - 5, -h / 2],
         [r + w + 5, -h - r * .3], [r + w + 5, r * .3], [-r - w - 5, -h - r * .3], [-r - w - 5, r * .3],
-        ...sure(n) ? [-.6, .6].flatMap(part => [[part * w, r + 3 + tag(n, r) * .8], [part * w, -r - h - 3]]) : []].map(([dx, top]) => {
+        ...sure(n) ? [-.3, .3, -.6, .6, -.85, .85].flatMap(part => [[part * w, r + 3 + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - 3]]) : [],
+        ...!sure(n) && (!quick || thorough) ? (quick ? [-.25, .25, -.5, .5, -.75, .75] : [-.5, .5]).flatMap(part => [[part * w, r + 3 + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - 3]]) : [],
+        ...sure(n) && small ? [[slide, r + 12 + sink(n, r) + tag(n, r) * .8], [slide, -r - h - 12], ...[1, -1].flatMap(side => [[side * (r + w + 5), r * .3 + 8], [side * (r + w + 5), -h - r * .3 - 8]])] : []];
+      return (home ? places.slice(0, 1) : places).map(([dx, top]) => {
         const [x0, y0, x1, y1] = [x + dx - w, y + top, x + dx + w, y + top + h];
-        const own = Math.max(touch ? 3 : 5, Math.min(6, Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1)) - r));
+        const near = Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1)) - r, gap = Math.max(touch ? 3 : 5, Math.min(6, near));
+        const mine = away(n, x0, y0, x1, y1), shared = around.some(o => o.goal.a >= .5 && away(o, x0, y0, x1, y1) < mine + 2);  // whose name is it?
         const cost = (x0 < 0 || x1 > wide || y0 < 0 || y1 > floor ? (sure(n) ? 60 : 8) : 0)
           + d3.sum(wires, w => touches(w.heads, x0, y0, x1, y1, 7) ? 5 : touches(w.line, x0, y0, x1, y1, 2) ? 1.5 : 0)
-          + (taken.some(t => t[0] < x1 && x0 < t[2] && t[1] < y1 && y0 < t[3]) ? 100
-            : nodes.filter(o => o !== n && covers(o, x0, y0, x1, y1)).length + nodes.filter(o => o !== n && Math.hypot(sx(o) - clamp(sx(o), x0, x1), sy(o) - clamp(sy(o), y0, y1)) < o.goal.r * k + (o.goal.a < .5 ? 0 : own))
-              .reduce((sum, o) => sum + (o.goal.a < .5 && sure(n) ? .2 : small && n.deep > .85 && o.goal.z + .3 < n.goal.z ? .45 : 1), 0));
-        return {dx, top, area: [x0, y0, x1, y1], cost};
+          + (taken.some(t => t[0] - 2 < x1 && x0 < t[2] + 2 && t[1] - 1.5 < y1 && y0 < t[3] + 1.5) ? 100
+            : around.filter(o => covers(o, x0, y0, x1, y1)).length + around.filter(o => Math.hypot(sx(o) - clamp(sx(o), x0, x1), sy(o) - clamp(sy(o), y0, y1)) < o.goal.r * k + (o.goal.a < .5 ? 0 : gap))
+              .reduce((sum, o) => sum + (sure(n) && lit(o) ? (o.id === picked ? 40 : 8) : o.goal.a < .5 && sure(n) ? (small ? 0 : .1) : small && n.deep > .85 && o.goal.z + .3 < n.goal.z ? .45 : 1), 0));
+        const tight = taken.some(t => t[0] - 10 < x1 && x0 < t[2] + 10 && t[1] - 1 < y1 && y0 < t[3] + 1 || t[0] < x1 && x0 < t[2] && t[1] - 6 < y1 && y0 < t[3] + 6) ? (sure(n) ? 1.2 : .5) : 0;  // two names would read as one
+        return {dx, top, area: [x0, y0, x1, y1], cost, shared, tight, hit: thorough && around.some(o => away(o, x0, y0, x1, y1) < .5), rate: cost + tight + (shared ? 1.6 : 0) + (polite || sure(n) ? .12 * d3.sum(own.get(n), line => touches(line, x0, y0, x1, y1, 0) ? 1 : 0) : 0)
+          + (thorough ? d3.sum(own.get(n), line => line.seen.filter(p => touches([p], x0, y0, x1, y1, 2)).length > line.seen.length * .5 ? .15 : 0) : 0)};  // a short arrow would vanish under the name
       });
-      const best = home ? spots[0] : spots.reduce((a, b) => b.cost < a.cost ? b : a);
-      const shown = !(small && n.id === picked) && (best.cost < 1 || sure(n) && best.cost < 100 || n.id === over);
+    };
+    if (quick && thorough && picked === null && over === null) { settled(look); return; }
+    for (const home of turns) for (const n of queue) {
+      if (n.shown) continue;
+      const spots = look(n, home);
+      const best = home ? spots[0] : spots.reduce((a, b) => b.rate < a.rate ? b : a);
+      if (home && (best.shared || best.tight)) continue;  // it looks around in the second turn
+      // a small channel rather stays without a name than seems to name another one
+      const misleading = quick && best.shared && !sure(n) && n.id !== over && n.deep < .56;
+      const shown = !misleading && !(small && n.id === picked) && (best.cost < 1 || sure(n) && best.cost < 100 || n.id === over);
       if (shown) taken.push(best.area);
-      n.shown = shown;
+      n.shown = shown; n.moved = best.top !== spots[0].top; n.vague = best.shared; n.tight = best.tight > 0; n.price = best.rate;
       Object.assign(n.goal, {tx: best.dx, ty: best.top, t: shown ? (picked !== null && !sure(n) ? .3 : n.goal.a < 1 ? .2 : .72 + .28 * clamp(n.goal.z)) : 0});
     }
   }
@@ -856,6 +1019,7 @@ else {
   body.filter(n => n.logo).append('image').attr('href', n => n.logo).attr('x', -50).attr('y', -50).attr('width', 100).attr('height', 100);
   const disc = body.append('circle').attr('class', 'disc').attr('r', 50);
   body.filter(n => pictures && !n.logo).append('text').attr('class', 'initials').attr('fill', n => tone(n.share)[1]).text(short)
+    .attr('y', n => n.percent ? -6 : 0)  // in the middle of what the tag leaves free
     .attr('font-size', n => 50 * [1.15, .95, .72, .58, .5][short(n).length - 1]);
   const veil = body.append('circle').attr('class', 'veil').attr('r', 52);  // darkens far circles; cheaper than transparency
   // the tags lie above all circles and arrows, or an arrow would cross out the digits
@@ -949,22 +1113,26 @@ else {
       const x = mx - n.x, y = my - n.y, h = Math.hypot(x, y) || 1, size = tag(n, n.r) / 10;
       let far = n.r + gap + (n.id === picked ? n.r * .16 + 3 : 0);
       if (size && y > 0) {  // the way out of the tag, if it leads through the tag
-        const way = Math.min((n.r + 7.3 * size) * h / y, (2.8 * n.percent.length + 3.75) * size * h / (Math.abs(x) || 1));
-        if (way * y / h > n.r - 6.2 * size) far = Math.max(far, way + gap);
+        const way = Math.min((n.r + sink(n, n.r) + 7.3 * size) * h / y, (2.8 * n.percent.length + 3.75) * size * h / (Math.abs(x) || 1));
+        if (way * y / h > n.r + sink(n, n.r) - 6.2 * size) far = Math.max(far, way + gap);
       }
       return [n.x + x / h * far, n.y + y / h * far];
     };
     const dot = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     // The line ends inside the base of the head, so a thick line never covers the point; the head grows with the line.
-    const head = ([x, y], mx, my, thick) => {
+    // On a short arrow the whole head gets smaller and keeps its shape; `other` is where the arrow comes from.
+    const head = ([x, y], mx, my, thick, other, part) => {
+      const free = Math.hypot(other[0] - x, other[1] - y), full = 9.5 + .95 * thick, long = Math.min(full, Math.max(7, free * part));
+      if (Math.hypot(mx - x, my - y) < long * 1.3) [mx, my] = other;  // the bend lies too close to give a direction
       const h = Math.hypot(mx - x, my - y) || 1, u = (mx - x) / h, v = (my - y) / h;
-      const long = Math.min(9.5 + .95 * thick, h * .8), half = 4.6 + .85 * thick, bx = x + u * long, by = y + v * long;
+      const half = (4.6 + .85 * thick) * long / full, bx = x + u * long, by = y + v * long;
       return {shape: `M${dot(x, y)}L${dot(bx - v * half, by + u * half)} ${dot(bx + v * half, by - u * half)}Z`, end: dot(bx - u, by - v)};
     };
     for (const l of links) {
       const {source: a, target: b, el} = l, bend = l.now.bend;
       const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend;
-      const thick = girth(l), end = head(rim(b, mx, my, 5), mx, my, thick), start = l.back ? head(rim(a, mx, my, 5), mx, my, thick) : null;
+      const thick = girth(l), from = rim(a, mx, my, l.back ? 5 : 1), to = rim(b, mx, my, 5), part = l.back ? .42 : .75;
+      const end = head(to, mx, my, thick, from, part), start = l.back ? head(from, mx, my, thick, to, part) : null;
       const path = `M${start ? start.end : dot(...rim(a, mx, my, 1))}Q${dot(mx, my)} ${end.end}`, heads = end.shape + (start ? start.shape : '');
       set(el.cap, 'd', heads); set(el.tip, 'd', heads);
       set(el.edge, 'd', path); set(el.wire, 'd', path); set(el.beads, 'd', l.hot ? path : '');
@@ -985,7 +1153,7 @@ else {
       set(el.name, 'opacity', now.t.toFixed(2));
       if (!el.badge) continue;
       const seen = clamp((now.a - .5) * 4), size = pictures ? tag(n, n.r) : Math.max(9.5, n.r * .54);
-      set(el.badge, 'transform', `translate(0,${pictures ? n.r.toFixed(1) : 0}) scale(${(size / 10).toFixed(3)})`);
+      set(el.badge, 'transform', `translate(0,${pictures ? (n.r + sink(n, n.r)).toFixed(1) : 0}) scale(${(size / 10).toFixed(3)})`);
       set(el.badge, 'opacity', seen.toFixed(2));
     }
   }
@@ -1284,7 +1452,11 @@ else {
         el.classList.toggle('thin', (data.fills[k] ?? 0) / most * length < 9);
         el.style.width = `${Math.min(100, (data.fills[k] ?? 0) / most * 100)}%`;
       });
-      moving.push({row, from: row.x, to: read(data.value), value: data.value});
+      // the number runs only between labels in the same words: from "every 40th post" to "82 %" it would pass 302 %
+      const to = read(data.value), same = row.value.textContent.replace(number, '') === data.value.replace(number, '');
+      if (!same && !still && inside) row.value.animate([{opacity: 0}, {opacity: 0, offset: .35}, {opacity: 1}], {duration: 720});
+      if (!same && !still && place === 0) best.animate([{opacity: 0}, {opacity: 1}], {duration: 720, delay: 160, fill: 'backwards'});
+      moving.push({row, from: same ? row.x : to, to, value: data.value});
     }
     const start = performance.now();
     (function tick(time) {
