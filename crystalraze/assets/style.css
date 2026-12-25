@@ -24,7 +24,6 @@ html:not(.live) .panel>*+*{margin-top:14px}
 html:not(.live) h1{font-size:clamp(48px,13vw,128px)}
 html:not(.live) .glass{border:1.5px solid}
 html:not(.live) .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px}
-html:not(.live) .live-only{display:none}
 .poster{display:block;width:100%;height:auto}
 .live .poster{display:none}
 
@@ -44,7 +43,6 @@ html:not(.live) .live-only{display:none}
 .bar{z-index:3}
 .live .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px var(--side);pointer-events:none}
 .live .bar>*{pointer-events:auto}
-.live #sound{width:44px;min-height:44px;padding:0}
 .bar .glass{min-height:46px;padding:0 22px;font-size:16px}
 
 /* The slider that breaks the prism in the game stands upright here: it is the page itself. */

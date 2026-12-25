@@ -14,23 +14,41 @@ Object.assign(SRC,{
   // each other. A ray goes from room to room until it meets a wall; the wall is painted by the game itself.
   walls:[`${QUAD}uniform vec3 uRight,uUp,uBack;out vec3 vD;void main(){vD=uRight*aQ.x+uUp*aQ.y-uBack;gl_Position=vec4(aQ,0,1);}`,
     `in vec3 vD;out vec4 o;${VIEW}${AIR}uniform vec3 uRoom[5];uniform float uSize;uniform sampler2D uPool;uniform vec4 uPoolAt;uniform vec3 uLampAt,uLampC;
-    void main(){vec3 d=normalize(vD),e=d,at=uRoom[0];e.yz*=rot(.5);const float a=.5257,b=.8507;
-      vec3 k0=vec3(a*e.y+b*e.z,a*e.x+b*e.y,b*e.x+a*e.z),k1=vec3(-a*e.y+b*e.z,-a*e.x+b*e.y,b*e.x-a*e.z);k0+=vec3(equal(k0,vec3(0)))*1e-6;k1+=vec3(equal(k1,vec3(0)))*1e-6;
-      vec2 in5[5];for(int i=0;i<5;i++){vec3 p=uEye-uRoom[i];p.yz*=rot(.5);vec3 q0=vec3(a*p.y+b*p.z,a*p.x+b*p.y,b*p.x+a*p.z),q1=vec3(-a*p.y+b*p.z,-a*p.x+b*p.y,b*p.x-a*p.z);
-        vec3 n0=(-q0-sign(k0)*uSize)/k0,f0=(-q0+sign(k0)*uSize)/k0,n1=(-q1-sign(k1)*uSize)/k1,f1=(-q1+sign(k1)*uSize)/k1;
-        in5[i]=vec2(max(max(n0.x,max(n0.y,n0.z)),max(n1.x,max(n1.y,n1.z))),min(min(f0.x,min(f0.y,f0.z)),min(f1.x,min(f1.y,f1.z))));}
-      float t=0.;for(int j=0;j<2;j++)for(int i=0;i<5;i++)if(in5[i].x<=t+1e-3&&in5[i].y>t){t=in5[i].y;at=uRoom[i];}
-      vec3 w=uEye+d*t,c=room(normalize(w-at));
+    // The two walls of a room nearest to p, seen from its middle: how far along their normals, and the normals. The last three count from the other side.
+    void nearest(vec3 p,out float m1,out float m2,out vec3 n1,out vec3 n2){const float a=.5257,b=.8507;p.yz*=rot(.5);vec3 u=vec3(a*p.y+b*p.z,a*p.x+b*p.y,b*p.x+a*p.z),v=vec3(-a*p.y+b*p.z,-a*p.x+b*p.y,b*p.x-a*p.z);m1=m2=0.;n1=n2=vec3(0);
+      for(int i=0;i<6;i++){float x=i<3?u[i]:v[i-3],y=i<3?a:-a;int j=i%3;vec3 n=j==0?vec3(0,y,b):j==1?vec3(y,b,0):vec3(b,0,y);if(x<0.){x=-x;n=-n;}if(x>m1){m2=m1;n2=n1;m1=x;n1=n;}else if(x>m2){m2=x;n2=n;}}}
+    vec3 face(vec3 w,vec3 at){vec3 c=room(normalize(w-at)),n1,n2,d=normalize(w-uEye),e=d;float m1,m2;nearest(w-at,m1,m2,n1,n2);
+      // A wall seen from its edge is but a thin strip: it takes the tone of the walls that face the eye there.
+      e.yz*=rot(.5);float k=smoothstep(.50,.24,abs(dot(n1,e)));if(k>0.)c=mix(c,room(d),k);
       // Where two walls meet there is a little less light: so flat colours become a space.
-      vec3 p=w-at;p.yz*=rot(.5);vec3 u=abs(vec3(a*p.y+b*p.z,a*p.x+b*p.y,b*p.x+a*p.z)),v=abs(vec3(-a*p.y+b*p.z,-a*p.x+b*p.y,b*p.x-a*p.z));float m1=0.,m2=0.;for(int i=0;i<6;i++){float x=i<3?u[i]:v[i-3];if(x>m1){m2=m1;m1=x;}else m2=max(m2,x);}
-      float gap=(uSize-m2)/uSize;c*=1.-mix(.13,.34,uNight)*exp(-gap*7.);c*=mix(1.04,1.12,uNight);
+      float gap=(uSize-m2)/uSize;c*=1.-mix(.13,.34,uNight)*exp(-gap*7.)*(1.-k);c*=mix(1.04,1.7,uNight);
       // The light of the crystal at hand lies on the wall behind it, as on the tray of the game, and its shadow too.
       vec3 q=w-uPoolAt.xyz;if(q.z<-1.){float s=uPoolAt.w/-q.z;vec2 p=q.xy*s/${SPAN}.+.5;float on=smoothstep(.5,.30,max(abs(p.x-.5),abs(p.y-.5)));vec4 L=(textureLod(uPool,p,.3)*.72+textureLod(uPool,p,3.)*.28)*on*min(1.,s*1.35);
         c*=1.-mix(.22,.5,uNight)*(1.-exp(-L.a*2.));vec3 k=L.rgb*mix(2.2,1.7,uNight);float m=max(k.r,max(k.g,k.b));k*=(1.-exp(-m*1.4))/max(m,1e-3);
         // By day colour is taken out of the white, at night it is added to the dark.
         float g=max(k.r,max(k.g,k.b));c=mix(c*mix(vec3(1),(k+.02)/(g+.02),min(1.,g*1.35)*.78)+k*.20,c+k*.95,uNight);}
-      vec3 z=uLampAt-w;c+=uLampC*mix(c*.9,vec3(.30),uNight)/(1.+dot(z,z)*.035);
-      vec4 s=uVP*vec4(w,1);gl_FragDepth=s.z/s.w*.5+.5;o=vec4(airy(c,w,uEye),1);}`],
+      vec3 z=uLampAt-w;c+=uLampC*mix(c*.9,vec3(.30),uNight)/(1.+dot(z,z)*mix(.035,.016,uNight));
+      return airy(c,w,uEye);}
+    uniform vec3 uHere[10];float turn5[5]; // uHere: the eye in each room, measured along its six axes
+    vec3 wall(vec3 d){vec3 e=d;e.yz*=rot(.5);const float a=.5257,b=.8507;
+      vec3 k0=vec3(a*e.y+b*e.z,a*e.x+b*e.y,b*e.x+a*e.z),k1=vec3(-a*e.y+b*e.z,-a*e.x+b*e.y,b*e.x-a*e.z);k0+=vec3(equal(k0,vec3(0)))*1e-6;k1+=vec3(equal(k1,vec3(0)))*1e-6;
+      vec3 i0=1./k0,i1=1./k1,s0=abs(i0)*uSize,s1=abs(i1)*uSize;vec2 in5[5];float on5[5];for(int i=0;i<5;i++){vec3 q0=uHere[2*i],q1=uHere[2*i+1];
+        vec3 m0=-q0*i0,m1=-q1*i1,n0=m0-s0,f0=m0+s0,n1=m1-s1,f1=m1+s1;
+        in5[i]=vec2(max(max(n0.x,max(n0.y,n0.z)),max(n1.x,max(n1.y,n1.z))),min(min(f0.x,min(f0.y,f0.z)),min(f1.x,min(f1.y,f1.z))));
+        float y=in5[i].y;vec3 a0=abs(k0),a1=abs(k1);on5[i]=.02+.98*smoothstep(.02,.45,y==f0.x?a0.x:y==f0.y?a0.y:y==f0.z?a0.z:y==f1.x?a1.x:y==f1.y?a1.y:a1.z);
+        // How far behind the wall that is hit the ray would meet the next one: nought where two walls meet.
+        f0+=vec3(lessThanEqual(f0,vec3(y)))*1e4;f1+=vec3(lessThanEqual(f1,vec3(y)))*1e4;f0=min(f0,f1);turn5[i]=min(f0.x,min(f0.y,f0.z))-y;}
+      // From room to room: each wall gives way to the next room by as much as the ray has of it, and a wall beside an opening
+      // to what lies behind; a wall seen from its edge (on5) gives way too. So openings have no hard rim, and never is a thin strip of wall left between two of them.
+      float t=0.,w[5],to[5];bool in1=false;for(int i=0;i<5;i++){vec2 q=in5[i];w[i]=0.;to[i]=q.y;if(!in1){if(q.x<=0.&&q.y>0.){in1=true;w[i]=on5[i];t=q.y;}continue;}
+        w[i]=smoothstep(8.,0.,q.x-t)*smoothstep(0.,6.,q.y-max(q.x,t))*on5[i];t=mix(t,q.y,w[i]);}
+      vec3 c=vec3(0);float rest=1.;for(int i=4;i>=0;i--){if(w[i]>.004){c+=rest*w[i]*face(uEye+d*to[i],uRoom[i]);rest*=1.-w[i];}else turn5[i]=1e4;}
+      c/=max(1.-rest,.01);
+      return c;}
+    // The edges of the walls come from the formula, so nothing else would smooth them: a pixel with an edge in it gets four rays more.
+    void main(){vec3 x=dFdx(vD),y=dFdy(vD),c=wall(normalize(vD)),j=fwidth(c);bool on=max(j.r,max(j.g,j.b))>.03;for(int i=0;i<5;i++)if(turn5[i]<fwidth(turn5[i])*.8)on=true;
+      int n=on?4:0;vec3 z=vec3(0);for(int i=0;i<n;i++){vec2 h=i==0?vec2(.125,.375):i==1?vec2(-.375,.125):i==2?vec2(.375,-.125):vec2(-.125,-.375);z+=wall(normalize(vD+x*h.x+y*h.y))*.25;}
+      o=vec4(on?z:c,1);}`],
   // The finished picture of a crystal, put into the hall as a card that faces the eye: every ray of it is the true one.
   card:[`${QUAD}${VIEW}uniform vec3 uAt,uX,uY;uniform vec2 uUv;out vec2 vU;out vec3 vW;void main(){vU=(aQ*.5+.5)*uUv;vW=uAt+uX*aQ.x+uY*aQ.y;gl_Position=uVP*vec4(vW,1);}`,
     `in vec2 vU;in vec3 vW;out vec4 o;${VIEW}${AIR}uniform float uFade;uniform sampler2D uTex;void main(){vec4 c=textureLod(uTex,vU,0.);if(c.a<.004)discard;vec3 r=c.rgb/c.a;float l=min(r.r,min(r.g,r.b));r*=1.+mix(1.5,.7,uNight)*smoothstep(.82,1.,l);
@@ -38,7 +56,9 @@ Object.assign(SRC,{
   shard:[`${VIEW}in vec3 aP,aN,aI;uniform mat3 uM[32],uCard;uniform vec4 uC[32];uniform vec3 uAt;uniform float uD;out vec3 vX,vW;flat out vec3 vN,vCam;flat out ivec2 vI;
     void main(){vI=ivec2(aI.xy);vX=aP;vN=aN;vec4 C=uC[vI.x];vCam=(vec3(0,0,uD)-C.xyz)*uM[vI.x];vW=uCard*(uM[vI.x]*aP+C.xyz)+uAt;gl_Position=dot(aN,vCam)>aI.z?uVP*vec4(vW,1):vec4(2,2,2,1);}`,
     SRC.shard[1].replaceAll('[16]','[32]').replace('in vec3 vX;','in vec3 vX,vW;').replace('uniform float uD;',`uniform float uD;${VIEW}${AIR}`)
-      .replace('o=vec4(c/float(uTaps),1)*clamp(a,0.,1.);','c/=float(uTaps);c*=1.+mix(1.5,.7,uNight)*smoothstep(.82,1.,min(c.r,min(c.g,c.b)));o=vec4(airy(c,vW,uEye),1)*clamp(a,0.,1.);')],
+      // Where the ray of a pixel disagrees with that of the pixel beside it, more of them are sent.
+      .replace('for(int i=0;i<uTaps;i++){float h=(float(i)+.5)/float(uTaps);c+=shard(vX+dx*(h-.5)*.9+dy*(fract(float(i)*.618034+.5)-.5)*.9,edge);}','vec3 df;c=shard(vX,edge);df=fwidth(c);float n=1.;if(max(df.r,max(df.g,df.b))>.06){for(int i=0;i<uTaps;i++){float h=(float(i)+.5)/float(uTaps);c+=shard(vX+dx*(h-.5)+dy*(fract(float(i)*.618034+.25)-.5),edge);}n+=float(uTaps);}')
+      .replace('o=vec4(c/float(uTaps),1)*clamp(a,0.,1.);','c/=n;c*=1.+mix(1.5,.7,uNight)*smoothstep(.82,1.,min(c.r,min(c.g,c.b)));o=vec4(airy(c,vW,uEye),1)*clamp(a,0.,1.);')],
   // Sunlight sent through the glass onto the wall, in nine colours, and where it would have come without the glass: the shadow.
   ...Object.fromEntries([['sun','fan'],['suns','fans']].map(([to,from])=>{
     const vs=SRC[from][0], cut=(s,a,b)=>{ if(s.split(a).length!==2) throw Error('the light of the game has changed: '+a); return s.replace(a,b); };
@@ -47,6 +67,8 @@ Object.assign(SRC,{
     s=cut(s,/e=1\.-fr\(-dot\(n,m\),ior\);/.exec(s)[0],'if(gl_InstanceID==9){vec3 z=uR*p;'+(from==='fans'?'z=uR*(uM[a]*p+uC[a].xyz);':'')+'z-=l*(z.z+uStand.w)/l.z;gl_Position=vec4(z.xy*uStand.z,0,1);gl_PointSize=uPx*1.5;vC=vec4(0,0,0,.030*uLit*(.4+.6*uSunC.g));return;}e=1.-fr(-dot(n,m),ior);');
     s=cut(s,'vC=vec4(hue*(1.+.6*uNight),','vC=vec4(hue*uTint*(1.+.6*uNight),');
     s=s.replace(/max\(hue\.r,max\(hue\.g,hue\.b\)\)\*mix\(\.62,\.05,uNight\)/,'0.');
+    // Each ray has a shade of its own between two of the nine, so that broad patches run from colour to colour without steps.
+    s=cut(s,'float k=float(gl_InstanceID)/8.','float k=(float(gl_InstanceID)+fract(dot(vec2(gl_VertexID%int(uRays),gl_VertexID/int(uRays)),vec2(.7549,.5698))))/9.');
     return [to,[s,SRC[from][1]]];
   })),
   // Fine dust in the light: it shows how the eye moves.
@@ -65,11 +87,17 @@ Object.assign(SRC,{
   lens:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,
     `in vec2 vU;out vec4 o;uniform sampler2D uTex,uDepth;uniform vec2 uNear,uFocus;uniform float uOpen;
     float dist(vec2 u){float z=textureLod(uDepth,u,0.).r;return uNear.x*uNear.y/(uNear.y-z*(uNear.y-uNear.x));}
-    // Sharp at the crystal; softer before and behind.
-    float coc(float l){return clamp(l<uFocus.x?(l-uFocus.x)/l*uOpen:l>uFocus.y?(l-uFocus.y)/l*uOpen*.15:0.,-1.,1.);}
-    void main(){vec2 a=vec2(textureSize(uTex,0));float c0=coc(dist(vU)),r0=abs(c0);vec4 s=vec4(textureLod(uTex,vU,0.).rgb,1);const float R=17.;float wide=log2(max(1.,a.y/420.*R/2.6));
-      for(int i=1;i<17;i++){float r=sqrt(float(i)/17.),t=float(i)*2.39996;vec2 u=vU+vec2(cos(t),sin(t))*r*R/a*a.y/420.;float c=coc(dist(u)),w=smoothstep(r-.18,r+.05,c>c0+.02?min(abs(c),r0+.02):abs(c));s+=vec4(min(textureLod(uTex,u,wide*min(1.,abs(c)*2.)).rgb,vec3(6)),1)*w;}
-      o=vec4(s.rgb/s.a,smoothstep(.05,.22,max(r0,1.-1./(1.+(s.a-1.)*.12)*1.)));}`],
+    // Sharp from the crystal on; what comes near the eye melts.
+    float coc(float l){return clamp(l<uFocus.x?(l-uFocus.x)/l*uOpen:0.,-1.,1.);}
+    // What is out of focus is spread over its circle, thinner the wider it is; behind it stays what is seen past its edge.
+    void main(){vec2 a=vec2(textureSize(uTex,0));vec2 px=1./a;float c0=max(-coc(dist(vU)),max(max(-coc(dist(vU+vec2(px.x,0)*3.)),-coc(dist(vU-vec2(px.x,0)*3.))),max(-coc(dist(vU+vec2(0,px.y)*3.)),-coc(dist(vU-vec2(0,px.y)*3.)))));vec3 own=textureLod(uTex,vU,0.).rgb;const float R=17.;float wide=log2(max(1.,a.y/420.*R/4.5));
+      // Most of a picture has nothing before the crystal: a look round tells.
+      float some=c0;for(int i=0;i<8;i++){float t=float(i)*.785+.3;for(int j=1;j<3;j++)some=max(some,-coc(dist(vU+vec2(cos(t),sin(t))*float(j)*.5*R/a*a.y/420.)));}if(some<.02){o=vec4(own,0);return;}
+      vec4 f=vec4(0),b=vec4(0);
+      for(int i=0;i<56;i++){float r=sqrt((float(i)+.5)/56.),t=float(i)*2.39996;vec2 u=vU+vec2(cos(t),sin(t))*r*R/a*a.y/420.;float c=-coc(dist(u));
+        if(c>.02){float q=max(c,.12);f+=vec4(min(textureLod(uTex,u,wide*min(1.,c*2.)).rgb,vec3(6)),1)*smoothstep(q+.06,q-.06,r)/(q*q);}else b+=vec4(textureLod(uTex,u,0.).rgb,1);}
+      float A=min(f.a/56.,1.);vec3 near=f.rgb/max(f.a,1e-3);
+      if(c0>.02){float k=smoothstep(.02,.14,c0);vec3 past=b.a>0.?b.rgb/b.a:near;o=vec4(mix(own,mix(past,near,b.a>0.?A:1.),k),1);}else o=vec4(near,A);}`],
   spill:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,
     `in vec2 vU;out vec4 o;uniform sampler2D uTex;uniform int uStage;void main(){vec2 p=1./vec2(textureSize(uTex,0));
       if(uStage<2){vec3 c=vec3(0);for(int i=0;i<4;i++){vec3 t=min(textureLod(uTex,vU+(vec2(i%2,i/2)*2.-1.)*p,0.).rgb,vec3(12));if(uStage==0){float l=max(t.r,max(t.g,t.b));t*=smoothstep(mix(1.,.62,uNight),mix(2.,1.6,uNight),l);}c+=t*.25;}o=vec4(c,1);return;}
@@ -77,10 +105,29 @@ Object.assign(SRC,{
   film:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,
     `in vec2 vU;out vec4 o;uniform sampler2D uTex,uLens,uGlow;uniform float uRush,uTime;uniform int uPlain;
     vec3 pick(vec2 u){vec4 l=textureLod(uLens,u,0.);return mix(textureLod(uTex,u,0.).rgb,l.rgb,l.a)+textureLod(uGlow,u,0.).rgb*mix(.55,.60,uNight);}
-    void main(){vec2 q=vU-.5;float r=dot(q,q);vec2 k=q*(r*.007+uRush*(.004+.05*r));vec3 c=uPlain>0?textureLod(uTex,vU,0.).rgb+textureLod(uGlow,vU,0.).rgb*mix(.55,.60,uNight):vec3(pick(vU+k).r,pick(vU).g,pick(vU-k).b);
+    // Catmull and Rom's curve: a smaller picture is enlarged without steps and stays crisp.
+    vec3 sharp(vec2 u){vec2 n=vec2(textureSize(uTex,0)),q=u*n,i=floor(q-.5)+.5,f=q-i,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),c=f*(.5+f*(2.-1.5*f)),d=f*f*(-.5+.5*f),m=b+c,x=(i-1.)/n,y=(i+c/m)/n,z=(i+2.)/n;
+      vec4 s=vec4(textureLod(uTex,y,0.).rgb,1)*m.x*m.y+vec4(textureLod(uTex,vec2(y.x,x.y),0.).rgb,1)*m.x*a.y+vec4(textureLod(uTex,vec2(x.x,y.y),0.).rgb,1)*a.x*m.y+vec4(textureLod(uTex,vec2(z.x,y.y),0.).rgb,1)*d.x*m.y+vec4(textureLod(uTex,vec2(y.x,z.y),0.).rgb,1)*m.x*d.y;return max(s.rgb/s.a,0.);}
+    void main(){vec2 q=vU-.5;float r=dot(q,q);vec2 k=q*(r*.007+uRush*(.004+.05*r));vec3 c=uPlain>0?(uPlain>1?textureLod(uTex,vU,0.).rgb:sharp(vU))+textureLod(uGlow,vU,0.).rgb*mix(.55,.60,uNight):vec3(pick(vU+k).r,pick(vU).g,pick(vU-k).b);
       c*=1.-r*mix(.34,.5,uNight);c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),-.06);float m=max(c.r,max(c.g,c.b));if(m>.88)c*=(.88+(1.-exp(-(m-.88)*3.))*.12)/m;c=mix(c,vec3(1),smoothstep(1.3,5.,m)*.8);
       c+=(fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.99,78.23)))*43758.5)-.5)*.008;o=vec4(c,1);}`],
-  half:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,`in vec2 vU;out vec4 o;uniform sampler2D uTex;void main(){o=textureLod(uTex,vU,0.);}`]
+  // A picture enlarged without steps: a cubic curve through its points, in four look-ups.
+  half:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,`in vec2 vU;out vec4 o;uniform sampler2D uTex;
+    void main(){vec2 n=vec2(textureSize(uTex,0)),q=vU*n-.5,f=fract(q),i=q-f,g=f*f,h=g*f,a=(1.-3.*f+3.*g-h)/6.,b=(4.-6.*g+3.*h)/6.,c=(1.+3.*f+3.*g-3.*h)/6.,e=h/6.,s=a+b,t=c+e,u=(i-.5+b/s+.0)/n,v=(i+1.5+e/t+.0)/n;
+      o=(textureLod(uTex,vec2(u.x,u.y),0.)*s.x+textureLod(uTex,vec2(v.x,u.y),0.)*t.x)*s.y+(textureLod(uTex,vec2(u.x,v.y),0.)*s.x+textureLod(uTex,vec2(v.x,v.y),0.)*t.x)*t.y;}`],
+  // Steps that are left on an edge are smoothed along it. After FXAA by Timothy Lottes, with a search for the ends of the edge.
+  even:[`${QUAD}out vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0,1);}`,`in vec2 vU;out vec4 o;uniform sampler2D uTex;
+    float L(vec3 c){c=min(c,vec3(1));return sqrt(dot(c,vec3(.3,.55,.15)));}
+    #define AT(x,y) L(textureLodOffset(uTex,vU,0.,ivec2(x,y)).rgb)
+    void main(){vec2 p=1./vec2(textureSize(uTex,0));o=textureLod(uTex,vU,0.);float m=L(o.rgb),n=AT(0,1),s=AT(0,-1),e=AT(1,0),w=AT(-1,0),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),d=hi-lo;
+      if(d<max(.022,hi*.07))return;
+      float ne=AT(1,1),nw=AT(-1,1),se=AT(1,-1),sw=AT(-1,-1),H=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),V=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);
+      bool flat_=H>=V;float a=flat_?s:w,b=flat_?n:e,ga=abs(a-m),gb=abs(b-m),k=ga>=gb?-1.:1.,g=max(ga,gb)*.25,mid=.5*(m+(ga>=gb?a:b));
+      vec2 across=flat_?vec2(0,p.y*k):vec2(p.x*k,0),along=flat_?vec2(p.x,0):vec2(0,p.y),u=vU+across*.5,A=u,B=u;float ea=0.,eb=0.;bool da=false,db=false;
+      for(int i=0;i<9;i++){float r=i<4?1.:i<7?2.:4.;if(!da){A-=along*r;ea=L(textureLod(uTex,A,0.).rgb)-mid;da=abs(ea)>=g;}if(!db){B+=along*r;eb=L(textureLod(uTex,B,0.).rgb)-mid;db=abs(eb)>=g;}if(da&&db)break;}
+      float la=flat_?vU.x-A.x:vU.y-A.y,lb=flat_?B.x-vU.x:B.y-vU.y,off=0.;bool near=la<lb;if(((near?ea:eb)<0.)!=(m-mid<0.))off=.5-min(la,lb)/(la+lb);
+      float sub=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/d,0.,1.);sub=sub*sub*(3.-2.*sub);off=max(off,sub*sub*.6);
+      o=textureLod(uTex,vU+across*off,0.);}`]
 });
 
 /* ---------- pictures with light above white ---------- */
@@ -140,10 +187,11 @@ function aimCamera(A) {
 const deg=Math.PI/180;
 
 /* ---------- the way through the rooms ---------- */
-// Place, and how a crystal breaks: by the scroll, by a tap, by holding, by blows, or not at all.
+// Place, and how the hand breaks a crystal: by a tap, by blows, or by holding. The scroll breaks every one of them before
+// the camera moves on; the prism comes together instead.
 const VIOLET=3, PRISM=3*NC, GLOSS=3*NC+7, ROOM=12.5, STAND=4;
-const plan=[[VIOLET,'scroll',0,0,0,0],[0,'tap',5.2,-2.6,-17,.42],[1,'scroll',-1.8,.8,-34,-.5],[2,'hold',4.4,-2.2,-51,.38],[4,'blows',-3.4,1.2,-67,-.42],[GLOSS,'ray',2.6,-1.6,-84,.30],[PRISM,'whole',0,.6,-101,0]];
-const stones=plan.map(([k,mode,x,y,z,face],i)=>({k,mode,i,face,at:[x,y,z],tip:[0,0,0,0,0],tv:[0,0,0,0,0],crack:0,was:0,to:0,hold:0,turn:k===4?.45:0,way:0,t:0,heard:0,back:0,sim:null,shot:null,pics:null}));
+const plan=[[VIOLET,'tap',0,0,0,0],[0,'tap',5.2,-2.6,-17,.42],[1,'tap',-1.8,.8,-34,-.5],[2,'hold',4.4,-2.2,-51,.38],[4,'blows',-3.4,1.2,-67,-.42],[GLOSS,'tap',2.6,-1.6,-84,.30],[PRISM,'whole',0,.6,-101,0]];
+const stones=plan.map(([k,mode,x,y,z,face],i)=>({k,mode,i,face,at:[x,y,z],tip:[0,0,0,0,0],tv:[0,0,0,0,0],crack:0,was:0,t:0,hold:0,turn:{0:4.16,1:1.04,2:.52,3:5.2,4:.45,[GLOSS]:.59}[k]??0,nod:k===GLOSS?.2:0,way:0,own:{crack:0,t:0,to:0,back:0,mend:0,at:0},sim:null,shot:null,pics:null}));
 const chapters=all('main > section').map((el,i)=>({id:el.id,el,stone:stones[i],top:0,h:1}));
 const chapter=Object.fromEntries(chapters.map(c=>[c.id,c]));
 let W=1, H=1, d=1, pos=scrollY, wide=true, anew=true, moved=2;
@@ -151,7 +199,7 @@ const at=c=>(pos-c.top)/c.h;
 function measureAll() {
   W=cv.clientWidth; H=cv.clientHeight;
   wide=W>H*1.02;
-  d=Math.min(dpr(),2,Math.sqrt((TOUCH?1.5e6:2.6e6)/(W*H)));
+  d=Math.min(dpr(),2,Math.sqrt((TOUCH?2.2e6:2.6e6)/(W*H)));
   cv.width=Math.round(W*d); cv.height=Math.round(H*d);
   for(const c of chapters) { c.top=c.el.offsetTop; c.h=c.el.offsetHeight; }
   const last=chapters.at(-1);
@@ -159,17 +207,18 @@ function measureAll() {
   all('.rail a').forEach(a=>{ a.style.top=clamp(spot(chapter[a.hash.slice(1)])/Math.max(1,root.scrollHeight-innerHeight),0,1)*100+'%'; });
   anew=true; moved=2;
 }
-const spot=c=>c.top+c.h*(c===chapters[0]?0:c===chapters.at(-1)?1:c.stone.mode==='scroll'?.12:.4);
+const spot=c=>c.top+c.h*(c===chapters[0]?0:c===chapters.at(-1)?1:.09);
 const go=(id,how=still?'instant':'smooth')=>scrollTo({top:spot(chapter[id]),behavior:how});
-// The crystal hangs low in its room, nearer to the back wall. One more room lies behind the visitor.
-const rooms=[[0,3.6,20],...stones.map(s=>add(s.at,[0,3.6,2.6]))];
+// The crystal hangs low in its room. The places are chosen so that nowhere on the way a wall shows as a thin strip between two
+// others. One more room lies behind the visitor.
+const rooms=[[0,3.6,20],[1.8,3.29,4.34],[2.67,1.03,-12.29],[-2.53,3.56,-32.21],[6.55,1.57,-46.95],[-4.9,4.33,-64.2],[2.91,2.19,-82.65],[.12,2.91,-98.83]];
 
 /* ---------- crystals ---------- */
 const spin=[0,0], vel=[0,0];
 // What the picture costs: `quality` is its sharpness, `fine` is 2 with a lens and all, 1 without the lens, 0 the plainest.
 const TOUCH=matchMedia('(pointer:coarse)').matches;
-let quality=TOUCH?.8:1, fine=TOUCH?1:2, held$=null, mouse=[-1e4,-1e4], mouseAt=-99, BROKEN=null, active=stones[0];
-const cutFor=s=>s.k===PRISM?BROKEN??=vaoOf(breakPrism(0)):s.k<NC?cutOf(BODY[s.k],s.way):null;
+let quality=TOUCH?.9:1, fine=TOUCH?1:2, held$=null, mouse=[-1e4,-1e4], mouseAt=-99, BROKEN=null, active=stones[0];
+const cutFor=s=>s.k===PRISM?BROKEN??=vaoOf(breakPrism(0)):cutOf(measure(BODY[s.k]),s.way);
 // The shards of the prism as triangles, as the game has them for its stones.
 function vaoOf(B) {
   const T=[];
@@ -185,11 +234,15 @@ function vaoOf(B) {
 function lie(s) {
   const b=BODY[s.k], w=look.idle, i=s.i+1, [a,c]=[0,1].map(j=>s.tip[j]+(s===active?spin[1-j]:0));
   if(s.k===PRISM) return euler(a+Math.sin(T*.7)*.03*w,c+s.face+T*.10*w+s.turn,0);
-  return mul(euler(a,c+s.face,0),euler(b.rot[0]+Math.sin(i*2.4+T*.55*w)*.10,b.rot[1]+Math.sin(i*1.7+T*.42*w)*.30+s.turn,b.rot[2]));
+  // The brilliant hardly sways: its fan of colours must hold together.
+  const k=s.k===GLOSS?.2:1;
+  return mul(euler(a,c+s.face,0),euler(b.rot[0]+s.nod+Math.sin(i*2.4+T*.55*w)*.10*k,b.rot[1]+Math.sin(i*1.7+T*.42*w)*.30*k+s.turn,b.rot[2]));
 }
 const bob=s=>add(s.at,[0,Math.sin(T*.8+s.i)*.05*look.idle*(s.t>0||s.crack>0?0:1),0]);
 // What the eye sees of a crystal: the card stands at its middle, square to the line of sight.
 function cardOf(C) { const w=sub(cam.eye,C), l=len(w), z=w.map(x=>x/l), x=nrm(cross([0,1,0],z)); return {Q:[...x,...cross(z,x),...z],l}; }
+// By night the glass is lit less; the red of the tetrahedron, the darkest colour here, keeps more of its light.
+const inkOf=b=>b===BODY[0]?inks(b.rgb,b.low,mix(.3,1.0,night),night*.62):inks(b.rgb,b.low,mix(.3,.4,night),night);
 const pics=()=>({one:pic(),atlas:pic(true)});
 // A picture takes two passes: a quick one, and one that refines it where facets meet. They fall on two frames,
 // and the last finished picture stands in the room meanwhile; it turns so slowly that nobody can tell.
@@ -202,13 +255,13 @@ function shoot(s) {
   if(l<1.7 || l>46 || dot(sub(C,cam.eye),cam.R.slice(6))>-.5) { s.shot=null; return; }
   // The card is as wide as the crystal looks from here, whichever way it is turned.
   const r=glassy?1.31:1.08, reach=1.02*r/Math.sqrt(1-(r/l)**2), n=8*Math.round(clamp(reach*2*u*quality,24,Math.min(1500,cv.height*1.5))/8);
-  const h={b,glassy,C,Q,l,x,B,crack,reach,n,T,step:still||n<(fine>1?300:120)?1:2,taps:still?8:fine>1?3:2,R:mul(trans(Q),s.R)};
+  const h={b,glassy,C,Q,l,x,B,crack,reach,n,T,step:still||n<(fine>1?300:120)?1:2,taps:still?8:(fine>1?5:fine?4:3)+(crack&&fine?2:0),R:mul(trans(Q),s.R)};
   pass(s,h,0);
   if(s.shot&&!anew&&!still) s.half=h; else pass(s,h,1);
 }
 function pass(s,h,second) {
   const {b,glassy,B,crack,reach,n}=h, z=glassy?1:b.z, c1=crack?z:1, P=s.pics??=pics(), size=128*Math.ceil(n/128), o=second?P.atlas:P.one, c=second?1:h.step, A=size>o.w||size<o.w*.4?size:o.w;
-  const glass=glassy?[.86,.95,.98].map((c,i)=>mix(c,[.16,.38,.44][i],night)):0, ink=glassy?inks(glass,lowOf(glass),mix(.5,.35,night),0):inks(b.rgb,b.low,mix(.3,.4,night),night);
+  const glass=glassy?[.86,.95,.98].map((c,i)=>mix(c,[.16,.38,.44][i],night)):0, ink=glassy?inks(glass,lowOf(glass),mix(.5,.35,night),0):inkOf(b);
   o.size(A,A);
   into(o);
   lights[glassy?1:0].tex(1);
@@ -223,6 +276,12 @@ function pass(s,h,second) {
   discs();
   if(second) { P.atlas.mip(); s.shot={C:h.C,Q:h.Q,reach,uv:n/A}; }
 }
+// In a flight the shards part before the eye, so that none of them ever covers the screen.
+function aside(s,o,i) {
+  if(parting<=0) return [0,0,0];
+  const v=cam.R.slice(6).map(x=>-x), to=sub(add(s.at,o),cam.eye), l=dot(to,v), side=add(to,v,-l), L=Math.max(len(side),.05), room=(s.sim.radii[i]*1.25+1.5)*Math.exp(-((l/5)**2))*parting;
+  return side.map(x=>x/L*(Math.hypot(L,room)-L));
+}
 function drawCrystal(s) {
   if(s.shot) {
     const {C,Q,reach,uv}=s.shot;
@@ -230,10 +289,10 @@ function drawCrystal(s) {
     use('card',{...air(),uTex:0,uAt:C,uX:Q.slice(0,3).map(x=>x*reach),uY:Q.slice(3,6).map(x=>x*reach),uUv:[uv,uv],uFade:1});
     rect();
   } else if(s.t>0 && built_(['shard']) && dot(sub(s.at,cam.eye),cam.R.slice(6))<2.5) {
-    const b=BODY[s.k], glassy=s.k===PRISM, B=cutFor(s), {Q,l}=cardOf(s.at), Qt=trans(Q), F=s.sim.pose(s.t), M=F.map(f=>mul(Qt,f.R)), at=F.map(f=>app(Qt,f.o)), z=glassy?1:b.z;
-    const glass=glassy?[.86,.95,.98].map((c,i)=>mix(c,[.16,.38,.44][i],night)):0, ink=glassy?inks(glass,lowOf(glass),mix(.5,.35,night),0):inks(b.rgb,b.low,mix(.3,.4,night),night);
+    const b=BODY[s.k], glassy=s.k===PRISM, B=cutFor(s), {Q,l}=cardOf(s.at), Qt=trans(Q), F=s.sim.pose(s.t), M=F.map(f=>mul(Qt,f.R)), at=F.map((f,i)=>app(Qt,add(f.o,aside(s,f.o,i)))), z=glassy?1:b.z;
+    const glass=glassy?[.86,.95,.98].map((c,i)=>mix(c,[.16,.38,.44][i],night)):0, ink=glassy?inks(glass,lowOf(glass),mix(.5,.35,night),0):inkOf(b);
     lights[glassy?1:0].tex(1);
-    use('shard',{...air(),...ink,...cellsOf(B),uLight:1,uGap:6,uLamps:7,uTaps:fine>1?2:1,uM:M.flat(),uC:at.flatMap((o,i)=>[...sub(o,app(M[i],B.cells[i].c)),1]),uCard:Q,uAt:s.at,uD:l,uDen:glassy?.5:b.den/z,uClear:look.clear*(b.calm||1),uReal:0});
+    use('shard',{...air(),...ink,...cellsOf(B),uLight:1,uGap:6,uLamps:7,uTaps:fine>1?6:fine?3:1,uM:M.flat(),uC:at.flatMap((o,i)=>[...sub(o,app(M[i],B.cells[i].c)),1]),uCard:Q,uAt:s.at,uD:l,uDen:glassy?.5:b.den/z,uClear:look.clear*(b.calm||1),uReal:0});
     lights[2].tex(7);
     gl.bindVertexArray(B.vao);
     for(const i of at.map((_,i)=>i).sort((i,j)=>at[i][2]-at[j][2])) gl.drawArrays(gl.TRIANGLES,...B.run[i]);
@@ -254,7 +313,7 @@ function filmOf(s) {
     const o=c.c, out=nrm(add(sub(o,hit.map(x=>x*.5)),[0,1,2].map(()=>(rnd()-.5)*.3))), small=1/(.35+c.r), v=2.5*(.45+.75*rnd())*small**.8;
     return {p:o,q:[0,0,0,1],v:out.map(x=>x*v),w:[0,1,2].map(()=>(rnd()-.5)*3.6*small**.7),r:c.r};
   });
-  const film=[], hits=[], heard={}, h=1/RATE, keep=()=>film.push(Float32Array.from(bodies.flatMap(b=>[...b.p,...b.q])));
+  const film=[], h=1/RATE, keep=()=>film.push(Float32Array.from(bodies.flatMap(b=>[...b.p,...b.q])));
   keep();
   for(let f=1;f<=LASTS*RATE;f++) {
     // The first moment is slow, as if the crystal thought it over; then the shards fly and tire.
@@ -275,15 +334,10 @@ function filmOf(s) {
       a.v=add(a.v,nv,-1.5*vr*C/(A+C)); b.v=add(b.v,nv,1.5*vr*A/(A+C));
       const rub=cross(nv,sub(a.v,b.v));
       a.w=add(a.w,rub,.5/a.r*C/(A+C)); b.w=add(b.w,rub,.5/b.r*A/(A+C));
-      const id=i*99+j;
-      if(f-(heard[id]??-99)>14) hits.push([f/RATE,clamp(-vr/2.2,.10,1),Math.min(1,(a.r+b.r)/2),clamp((a.p[0]+b.p[0])/6,-1,1)]);
-      heard[id]=f;
     }
     keep();
   }
-  // Shards ring as they part as well: each once, the small ones later.
-  bodies.forEach((b,i)=>hits.push([.03+.5*rnd()**1.5,.12+.35*rnd()*Math.min(1,b.r*1.5),Math.min(1,b.r),clamp(b.p[0]/4,-1,1)]));
-  const made={hits:hits.sort((a,b)=>a[0]-b[0]),pose(t) {
+  const made={radii:bodies.map(b=>b.r),pose(t) {
     const R0=this.R0;
     const x=clamp(t*RATE,0,film.length-1.001), i=x|0, f=x-i, A=film[i], C=film[i+1];
     return bodies.map((_,k)=>{ const o=k*7, q=[3,4,5,6].map(j=>A[o+j]*(1-f)+C[o+j]*f), l=Math.hypot(...q); return {o:app(R0,[0,1,2].map(j=>A[o+j]*(1-f)+C[o+j]*f)),R:mul(R0,matOf(q.map(x=>x/l)))}; });
@@ -293,69 +347,98 @@ function filmOf(s) {
 }
 
 /* ---------- breaking ---------- */
-function burstOpen(s) { s.sim=tumble(s); s.heard=0; Sound.shatter(1); feel([['thud',1],['click',.8,12],['tick',.6,45],['tick',.45,60],['low',.4,80],['low',.25,110]],4); }
-// Every face that cracks and every shard that touches another is heard and felt when it happens, in either direction of time.
-function listen(s,dt) {
-  if(s.crack!==s.was) {
-    const B=cutFor(s), a=Math.min(1,s.was)*B.end, b=Math.min(1,s.crack)*B.end, on=s.crack>s.was, passed=B.faces.filter(f=>on?f.t>a&&f.t<=b:f.t<=a&&f.t>b);
-    passed.slice(0,7).forEach((f,i)=>Sound.crack(clamp(f.r/1.1,.15,1)*(on?1:.4),i*.011+Math.random()*.012,on));
-    if(on&&passed.length) feel([['tick',.25+.1*Math.min(5,passed.length)]]);
-    Sound.crush(Math.abs(s.crack-s.was),on);
-    if(s.k===PRISM&&s.was>=.02&&s.crack<.02) Sound.close();
-    s.was=s.crack;
-  }
-  if(s.sim&&s.t!==s.heard) {
-    const [a,b]=[s.heard,s.t].sort((x,y)=>x-y), on=s.t>s.heard;
-    s.sim.hits.filter(h=>h[0]>a&&h[0]<=b).slice(0,8).forEach(([,f,r,p])=>Sound.hit(f*(on?1:.3),r,p));
-    if(a<.3) Sound.crush((b-a)*.9,on);
-    s.heard=s.t;
+// Every face that cracks is felt in the hand when it happens.
+function touch(s) {
+  if(s.crack===s.was) return;
+  const B=cutFor(s), a=Math.min(1,s.was)*B.end, b=Math.min(1,s.crack)*B.end, passed=B.faces.filter(f=>f.t>a&&f.t<=b);
+  if(passed.length) feel([['tick',.25+.1*Math.min(5,passed.length)]]);
+  s.was=s.crack;
+}
+const built_=names=>built(names), hittable=s=>s.t<=0&&s.shot&&!s.own.mend&&built(['crack','shard']);
+// What the hand has done to a crystal. Its shards hang for a while; then time runs back, and it is whole again.
+function handed(s,dt) {
+  const o=s.own;
+  if(o.t>0) {
+    if(o.back) { o.t=Math.max(0,o.t-dt*mix(1.1,4.2,ss(0,.9,o.t))); if(o.t<=0) { o.back=o.to=0; o.mend=1; } }
+    else { o.t=still?LASTS:Math.min(LASTS+1.8,o.t+dt*mix(.42,1,ss(.02,.42,o.t))); if(o.t>=LASTS+1.8) { o.t=LASTS; o.back=1; } }
+  } else if(o.mend) { o.crack=Math.max(0,o.crack-dt/.7); if(!o.crack) { o.mend=0; o.next=1; } }
+  else {
+    if(s.hold) { o.to=Math.min(1,o.to+dt/1.5); o.at=T; }
+    // Left alone, the cracks close again.
+    else if(T-o.at>(s.mode==='hold'?.5:6)) o.to=Math.max(0,o.to-dt/.9);
+    const gap=o.to-o.crack;
+    o.crack=still?o.to:o.crack+clamp(gap,-dt/.9,dt*1.9);
+    if(o.crack>=1&&built(['shard'])) { o.t=.004; s.hold=0; }
   }
 }
-const built_=names=>built(names), hittable=s=>s.k<NC&&s.t<=0&&s.mode!=='scroll'&&s.shot&&built(['crack','shard']);
 function live(s,dt,scrub) {
+  ready3(BODY[s.k]); // here, not while the picture is being drawn: it draws charts of its own
   const p=project(s.at), r=cam.u/d/Math.max(.5,len(sub(cam.eye,s.at))), x=(mouse[0]-p[0])/r, y=(p[1]-mouse[1])/r, f=Math.exp(-(x*x+y*y)*.5)*(T-mouseAt<3);
   s.on=[p[0],p[1],r];
   if(s.crack<=0) spring(s,[-y*f*.3-(s.jolt?.[1]||0),x*f*.3+(s.jolt?.[0]||0),0,0,0],dt);
   if(s.jolt) { s.jolt=s.jolt.map(v=>v*Math.exp(-dt*9)); if(Math.abs(s.jolt[0])+Math.abs(s.jolt[1])<.01) s.jolt=null; }
   // From the first crack on the crystal hangs still: its shards must fly out of the very place where it was.
   if(s.crack<=0&&s.t<=0||!s.R) s.R=lie(s);
-  if(s.mode==='scroll'||s.mode==='whole') {
-    if(scrub[0]!==s.crack&&s.crack<=0) s.R=lie(s);
-    s.crack=scrub[0];
-    if(scrub[1]>0&&!s.sim) { if(!built(['shard'])) return; s.sim=tumble(s); s.heard=s.mode==='whole'?scrub[1]:0; }
-    if(scrub[1]>0&&s.t<=0&&s.mode==='scroll') { Sound.shatter(.8); feel([['thud',.8],['click',.6,12],['tick',.5,45]],3); }
-    s.t=scrub[1];
-    if(s.crack<=0) s.sim=null;
-  } else {
-    if(s.t>0) {
-      // The shards hang for a while; then time runs back.
-      if(s.back) { s.t=Math.max(0,s.t-dt*mix(1.1,4.2,ss(0,.9,s.t))); if(s.t<=0) { s.back=0; s.to=0; s.mend=1; } }
-      else { s.t=still?LASTS:Math.min(LASTS+1.8,s.t+dt*mix(.42,1,ss(.02,.42,s.t))); if(s.t>=LASTS+1.8) { s.t=LASTS; s.back=1; } }
-    } else if(s.mend) { s.crack=Math.max(0,s.crack-dt/.7); if(!s.crack) { s.mend=0; s.sim=null; s.way=(s.way+1)%WAYS; } }
-    else {
-      if(s.mode==='tap'&&s.to) s.crack=Math.min(1,s.crack+(still?1:dt/.55));
-      if(s.mode==='blows') s.crack=still?s.to:s.crack+Math.min(s.to-s.crack,dt*1.9);
-      if(s.mode==='hold') s.crack=clamp(s.crack+(s.hold?dt/1.7:-dt/.9),0,1);
-      if(s.crack>=1&&built(['shard'])) { burstOpen(s); s.t=.004; s.hold=0; }
-    }
-  }
-  if(s.t<=LASTS) listen(s,dt);
+  handed(s,dt);
+  const o=s.own, before=s.t;
+  s.crack=Math.max(o.crack,scrub[0]);
+  s.t=Math.max(o.t,scrub[1]);
+  if(s.t>0&&!s.sim) { if(built(['shard'])) s.sim=tumble(s); else s.t=0; }
+  if(s.t>0&&before<=0&&s.t<1) feel([['thud',1],['click',.8,12],['tick',.6,45],['tick',.45,60],['low',.4,80],['low',.25,110]],4);
+  if(s.crack<=0) { s.sim=null; if(o.next) { o.next=0; s.way=(s.way+1)%WAYS; } }
+  if(s.t<=LASTS) touch(s);
 }
 function strike(s,x,y) {
-  if(!hittable(s)||s.mend) return;
+  if(!hittable(s)) return;
   s.jolt=[(x-s.on[0])/s.on[2]*1.4,(s.on[1]-y)/s.on[2]*1.4];
-  Sound.knock();
-  if(s.mode==='tap') s.to=1;
-  if(s.mode==='blows') s.to=s.to>.6?1:s.to+.34;
+  const o=s.own;
+  o.at=T;
+  o.to=s.mode==='tap'||s.mode==='whole'?1:s.mode==='hold'?Math.min(1,o.crack+.45):o.to>.6?1:o.to+.34;
 }
 
 /* ---------- one ray, split by the glass ---------- */
+// Left alone, the ray comes from where all its colours leave the stone side by side, as one fan.
+const rest={off:.3,a:null,to:2.3,next:0,worth:[]}, FIRST_=1.7, STEP_=.045, TRIES=31;
+function resting(s,P) {
+  // The stone turns slowly, so two directions are tried in a frame, one after another.
+  {
+    const bend=(m,n,q)=>{ const c=-dot(m,n), k=1-q*q*(1-c*c); return k<0?null:m.map((x,i)=>q*x+(q*c-Math.sqrt(k))*n[i]); };
+    const fan=a=>{
+      const far=[Math.cos(a)*9,Math.sin(a)*9,0], v=nrm(sub([-Math.sin(a)*rest.off,Math.cos(a)*rest.off,.04],far)), out=[];
+      let t0=-1e9, n=null;
+      for(const p of P) { const k=dot(p,v); if(k<-1e-9) { const t=(p[3]-dot(p,far))/k; if(t>t0) { t0=t; n=p; } } }
+      for(let i=0;i<9;i++) {
+        const ior=look.ior+look.disp*(i/4-1)*3.2;
+        let p=add(far,v,t0), m=bend(v,n,1/ior), e=1, best=[0,0];
+        for(let j=0;j<7&&m&&e>.03;j++) {
+          let t=1e9, q=null;
+          for(const l of P) { const c=dot(l,m); if(c>1e-6) { const x=(l[3]-dot(l,p))/c; if(x>1e-5&&x<t) { t=x; q=l; } } }
+          if(!q) break;
+          const o=bend(m,q.slice(0,3).map(x=>-x),ior), r0=((ior-1)/(ior+1))**2, g=o?r0+(1-r0)*(1-clamp(dot(o,q),0,1))**5:1;
+          if(o&&e*(1-g)>best[0]) best=[e*(1-g),Math.atan2(o[1],o[0])];
+          e*=g; const c=dot(m,q); p=add(p,m,t); m=m.map((x,k)=>x-2*c*q[k]);
+        }
+        out.push(best);
+      }
+      const turn=out.slice(1).map((o,i)=>Math.atan2(Math.sin(o[1]-out[i][1]),Math.cos(o[1]-out[i][1]))), sum=turn.reduce((a,b)=>a+b,0), jump=Math.max(...turn.map(Math.abs)), one=turn.every(x=>x*sum>=0);
+      return Math.min(...out.map(o=>o[0]))*(one&&jump<.16?1:.1)*Math.min(1,Math.abs(sum)/.22)*(out.every(o=>Math.sin(o[1])<-.05)?1:.1);
+    };
+    for(let i=rest.a===null?TRIES:2;i--;) { rest.next=(rest.next+1)%TRIES; rest.worth[rest.next]=fan(FIRST_+rest.next*STEP_); }
+    let best=-1;
+    if(rest.a===null||!rest.next) for(let i=1;i<TRIES-1;i++) {
+      const a=FIRST_+i*STEP_, w=(rest.worth[i]+rest.worth[i-1]+rest.worth[i+1])*(rest.a===null?1:1.25-.5*Math.min(1,Math.abs(a-rest.to)));
+      if(w>best) { best=w; rest.to=a; }
+    }
+    rest.a??=rest.to;
+  }
+  return rest.a+=clamp(rest.to-rest.a,-.006,.006);
+}
 // The planes of the brilliant and nine colours on their way through them: the law of refraction and Fresnel's share, as in the tracer.
 function rayThrough(s) {
   const b=BODY[s.k], {Q}=cardOf(s.at), R=mul(trans(Q),s.R), P=b.p.map(p=>[...app(R,p),p[3]*b.big*b.z]), seg=[], tone=[], w=Math.max(1.2,cv.height/700);
   const flat=p=>{ const q=add(s.at,app(Q,p)), c=[0,1,2,3].map(i=>cam.VP[i]*q[0]+cam.VP[4+i]*q[1]+cam.VP[8+i]*q[2]+cam.VP[12+i]), k=Math.max(c[3],.2); return [(c[0]/k*.5+.5)*cv.width,(c[1]/k*.5+.5)*cv.height]; };
   const put=(a,b,c,k,wd=w)=>{ if(k>.004) { seg.push(...flat(a),...flat(b)); tone.push(...c.map(x=>x*k),wd); } };
-  const idle=T-mouseAt>5||mouse[0]<0||held$!=null, a=idle?2.2+Math.sin(T*.23)*.45:Math.atan2(s.on[1]-mouse[1],mouse[0]-s.on[0]), far=[Math.cos(a)*9,Math.sin(a)*9,0], off=.24*Math.sin(T*.31*look.idle+1), v=nrm(sub([-Math.sin(a)*off,Math.cos(a)*off,.04],far));
+  const idle=T-mouseAt>5||mouse[0]<0||held$!=null, a=idle?resting(s,P)+Math.sin(T*.23)*.04:Math.atan2(s.on[1]-mouse[1],mouse[0]-s.on[0]), far=[Math.cos(a)*9,Math.sin(a)*9,0], off=idle?rest.off:.24*Math.sin(T*.31*look.idle+1), v=nrm(sub([-Math.sin(a)*off,Math.cos(a)*off,.04],far));
   let t0=-1e9, t1=1e9, n=null;
   for(const p of P) { const k=dot(p,v), e=p[3]-dot(p,far); if(k<-1e-9) { if(e/k>t0) { t0=e/k; n=p; } } else if(k>1e-9) t1=Math.min(t1,e/k); else if(e<0) t1=-1e9; }
   if(t0>=t1) { put(far,add(far,v,18),[1,1,1],.9); return {seg,tone}; }
@@ -382,6 +465,7 @@ function rayThrough(s) {
 }
 
 /* ---------- the camera ---------- */
+let parting=0; // how far a flight has begun
 const lean=[0,0], leanTo=[0,0], hand=[0,0];
 // A phone is a window: turn it, and the eye looks round the crystal. Gravity tells how it is held; it knows no jumps where
 // the angles of the sensor have them. The rest position gives way only when the phone is turned farther than the window goes.
@@ -399,13 +483,28 @@ const lean=[0,0], leanTo=[0,0], hand=[0,0];
 }
 const project=p=>{ const c=[0,1,3].map(i=>cam.VP[i]*p[0]+cam.VP[4+i]*p[1]+cam.VP[8+i]*p[2]+cam.VP[12+i]); return c[2]<.1?[-1e4,-1e4]:[(c[0]/c[2]*.5+.5)*W,(.5-c[1]/c[2]*.5)*H]; };
 // Where the eye stands in a chapter: round the crystal by `a`, `e` above its middle, at distance D. It stands so near that the
-// crystal fills the screen, and steps back before the shards.
+// crystal fills the narrower side of the screen, and steps back before the shards.
+const TURNS=[[-.30,.20],[.70,.30],[-.35,-.80],[.80,.30],[-.34,.34],[-.10,.30]]; // chosen so that the crystals beyond keep clear of the controls
 function stand(i,q) {
-  const s=stones[i], far=wide?1:1.32, x=clamp(q,0,1), way=(a,e,D)=>({eye:[s.at[0]+Math.sin(s.face+a)*Math.cos(e)*D*far,s.at[1]+Math.sin(e)*D*far,s.at[2]+Math.cos(s.face+a)*Math.cos(e)*D*far],look:s.at});
-  if(s.mode==='scroll') { const t=ss(.10,.95,x), open=ss(.30,.70,x); return way(mix(i?.35:0,i?-.95:1.05,t),mix(i?.20:.12,i?.42:.26,open),mix(mix(4.7,4.2,ss(.0,.33,x)),6.6,open)); }
-  if(s.mode==='whole') return way(mix(-1.25,.10,ss(0,.92,x)),mix(.46,.30,ss(.1,.9,x)),mix(6.8,5.2,ss(.3,1,x)));
-  if(s.mode==='ray') return way(mix(.32,-.28,x),mix(.26,.17,x),5.6);
-  return way(mix(.30,-.26,x),mix(.17,.27,x),4.7+2.2*ss(0,1.1,s.t));
+  const s=stones[i], x=clamp(q,0,1), A=W/H, fill=mix(.86,.74,ss(.5,.95,A)), high=Math.tan((wide?33:45)*deg/2), near=1.08/(fill*high*Math.min(1,A));
+  const way=(a,e,k)=>{
+    const z=[Math.sin(s.face+a)*Math.cos(e),Math.sin(e),Math.cos(s.face+a)*Math.cos(e)], right=nrm(cross([0,1,0],z)), up=cross(z,right);
+    let D=near*k, m=s.at;
+    if(s.t>0&&s.sim) {
+      // Shards: aim at the middle of what is seen of them, and stand as far off as it takes to see them all, within reason.
+      const P=s.sim.pose(s.t).map((f,i)=>[dot(f.o,right),dot(f.o,up),dot(f.o,z),s.sim.radii[i]*.85]), soft=ss(0,.45,s.t);
+      let c=[0,0], far=D;
+      for(let n=0;n<3;n++) {
+        const side=j=>{ let lo=9, hi=-9; for(const p of P) { const l=Math.max(1.5,far-p[2]); lo=Math.min(lo,(p[j]-c[j]-p[3])/l); hi=Math.max(hi,(p[j]-c[j]+p[3])/l); } return [(hi+lo)/2,(hi-lo)/2]; }, X=side(0), Y=side(1);
+        c=[c[0]+X[0]*far,c[1]+Y[0]*far];
+        far=clamp(far*Math.max(X[1]/(high*A*.95),Y[1]/(high*.92)),D,D*2.1);
+      }
+      D=mix(D,far,soft); m=add(add(s.at,right,c[0]*soft),up,c[1]*soft);
+    }
+    return {eye:add(m,z,D),look:m};
+  };
+  if(s.mode==='whole') return way(mix(-1.15,.42,ss(0,.92,x)),mix(.46,.32,ss(.1,.9,x)),1.12);
+  return way(mix(...TURNS[i],ss(0,1,x)),mix(.13,.33,x),s.k===GLOSS?1.1:1);
 }
 function fly() {
   let i=clamp(chapters.findLastIndex(c=>pos>=c.top),0,6), q=at(chapters[i]);
@@ -422,35 +521,37 @@ function fly() {
   }
   // The page opens with a flight up to the first crystal.
   if(opening<1) eye=blend([.6,2.6,17],eye,1-(1-opening)**4);
-  active=stones[t>.5?i+1:i];
+  active=stones[t>.24?i+1:i]; // the next one lights the way
   cam.eye=add(eye,cam.R.slice(0,3),lean[0]*.55+tilt[0]*1.5);
   cam.eye[1]-=lean[1]*.30+tilt[1]*1.0;
   cam.look=eyeTo;
   cam.fov=(wide?33:45)*deg;
   aimCamera(cv.width/cv.height);
   const f=len(sub(cam.eye,active.at));
+  parting=ss(0,.12,t);
   cam.focus=mix(cam.focus,f,anew?1:.14);
   cam.u=cam.f*cv.height*quality/2;
   return t;
 }
-// How far a crystal that belongs to the scroll has cracked, and how long its shards have been on their way.
+// How far the scroll has cracked a crystal, and how long its shards have been on their way: whole for half a screen, broken
+// within the next half, and well apart before the camera sets off.
 function scrub(s) {
-  const q=at(chapters[s.i]);
-  if(s.mode==='scroll') { const x=clamp((q-(s.i?.18:.15))/.20,0,1), t=clamp((q-(s.i?.40:.37))/.44,0,1); return [x,t>0?.02+2.55*t**1.65:0]; }
-  if(s.mode==='whole') { const t=1-clamp((q-.06)/.52,0,1); return q<-.45?[1,2.5]:[t>0?1:1-ss(0,1,clamp((q-.58)/.26,0,1)),t>0?.01+2.45*t**1.5:0]; }
-  return [0,0];
+  const c=chapters[s.i];
+  if(s.mode==='whole') { const q=at(c), t=1-clamp((q-.06)/.52,0,1); return q<-.45?[1,1.21]:[t>0?1:1-ss(0,1,clamp((q-.58)/.26,0,1)),t>0?.01+1.2*t**1.5:0]; }
+  const x=(pos-c.top)/H-(s.i?0:.05), u=clamp((x-.95)/.95,0,1);
+  return [clamp((x-.42)/.5,0,1),u>0?.02+2.5*u**1.35:0];
 }
 
 /* ---------- the frame ---------- */
-const scene=sheet(true,true), behind=sheet(), lens=sheet(), glow=[...Array(5)].map(()=>sheet(false,false,true)), mist=pic(true), poolMap=sheet(true);
-let opening=1, lit=null, baking=3, frames=0, rush=0, lastPos=pos, poolKey='', focusStone=null;
+const scene=sheet(false,true), clean=sheet(true), behind=sheet(), lens=sheet(), glow=[...Array(5)].map(()=>sheet(false,false,true)), mist=pic(true), poolMap=sheet(true);
+let opening=1, prepared=false, lit=null, baking=3, frames=0, rush=0, lastPos=pos, poolKey='', focusStone=null;
 const dark=()=>root.dataset.night!==undefined, now$=()=>dark()?22.5:clock();
 // The light is that of the visitor's own hour; for the ray night falls, and the prism has a sunrise.
 function hourNow() { const h=now$(), ray=chapters.at(-2), end=chapters.at(-1); return h+((23-h)%24+24)%24*ss(-.35,.06,at(ray))+8.3*ss(.0,.72,at(end)); }
 // The light of the active crystal on the wall behind it.
 function castLight(s) {
-  const B=cutFor(s)||(s.k===GLOSS?GLOW??=breakUpBrilliant():null);
-  if(!B||!built([s.t>0&&s.sim?'suns':'sun'])) return false;
+  const whole=s.k===GLOSS&&s.crack<=0, B=whole?GLOW??=breakUpBrilliant():cutFor(s);
+  if(!built([s.t>0&&s.sim?'suns':'sun'])) return false;
   const side=fine>1?512:256;
   poolMap.size(side,side);
   into(poolMap,true);
@@ -473,14 +574,13 @@ let GLOW=null;
 const breakUpBrilliant=()=>{ const b=ready3(BODY[GLOSS]), k=b.z*b.big; return breakUp(b.p.map(([x,y,z,h])=>[x,y,z,h*k]),[0,1,0],[[0,.1,0],[.3,-.4,.2]],random(3),false,.02); };
 function walls() {
   const s=focusStone||active, c=s.k>=PRISM?[.75,.9,1]:BODY[s.k].rgb, k=1/cam.f, i=clamp(rooms.findLastIndex(r=>cam.eye[2]<r[2]+ROOM),1,rooms.length-1), near=[-1,0,1,2,3].map(j=>rooms[clamp(i-1+j,0,rooms.length-1)]);
-  gl.depthFunc(gl.ALWAYS);
-  use('walls',{...air(),uRight:cam.R.slice(0,3).map(x=>x*k*cv.width/cv.height),uUp:cam.R.slice(3,6).map(x=>x*k),uBack:cam.R.slice(6),uRoom:near.flat(),uSize:ROOM,uPool:10,uPoolAt:[...s.at,STAND],uLampAt:s.at,uLampC:c.map(x=>x*mix(.10,.55,night))});
+  use('walls',{...air(),uRight:cam.R.slice(0,3).map(x=>x*k*cv.width/cv.height),uUp:cam.R.slice(3,6).map(x=>x*k),uBack:cam.R.slice(6),uRoom:near.flat(),uHere:near.flatMap(r=>{ const a=.5257, b=.8507, [x,y0,z0]=sub(cam.eye,r), c=Math.cos(.5), n=Math.sin(.5), y=y0*c+z0*n, z=z0*c-y0*n; return [a*y+b*z,a*x+b*y,b*x+a*z,-a*y+b*z,-a*x+b*y,b*x-a*z]; }),uSize:ROOM,uPool:10,uPoolAt:[...s.at,STAND],uLampAt:s.at,uLampC:c.map(x=>x*mix(.10,.72,night))});
   rect();
-  gl.depthFunc(gl.LEQUAL);
 }
 function paint(dt) {
   T+=dt; frames++;
-  if(opening<1) opening=scrollY>H*.5?1:Math.min(1,opening+dt/3.2);
+  // It waits, still far off, until the rest of the work is done: whatever stumbles then, nobody sees.
+  if(opening<1&&(prepared||scrollY>H*.2)) opening=scrollY>H*.5?1:Math.min(1,opening+dt/3.0);
   const goal=scrollY;
   pos=still||Math.abs(goal-pos)>H*7?goal:Math.abs(goal-pos)<.3?goal:mix(pos,goal,1-Math.exp(-dt*(TOUCH?13:7)));
   rush=mix(rush,still?0:clamp(Math.abs(pos-lastPos)/H/Math.max(dt,.004)*.75,0,1),1-Math.exp(-dt*6));
@@ -511,16 +611,16 @@ function paint(dt) {
   const w=Math.round(cv.width*quality), v=Math.round(cv.height*quality), order=near.sort((a,b)=>len(sub(b.at,cam.eye))-len(sub(a.at,cam.eye)));
   gl.depthFunc(gl.LEQUAL);
   gl.disable(gl.BLEND);
-  // Without the lens the background is drawn at half the size: the far walls are a little out of focus.
-  if(fine<2) { behind.size(w>>1,v>>1); into(behind); depth(false,false); walls(); }
-  scene.size(w,v);
-  many.size(w,v,fine?4:2);
+  // The far walls are a little out of focus: half the size is enough for them.
+  behind.size(w+1>>1,v+1>>1); into(behind); depth(false,false); walls();
+  scene.size(w,v); clean.size(w,v);
+  many.size(w,v,4);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,many.f);
   gl.viewport(0,0,w,v);
   depth(true,true);
   gl.clear(gl.DEPTH_BUFFER_BIT);
-  if(fine>1) walls(); else { depth(false,false); behind.tex(0); use('half',{uTex:0}); rect(); depth(true,true); }
+  depth(false,false); behind.tex(0); use('half',{uTex:0}); rect(); depth(true,true);
   gl.enable(gl.BLEND);
   for(const s of order) drawCrystal(s);
   depth(true,false);
@@ -529,18 +629,19 @@ function paint(dt) {
   rect(160);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   resolve(scene,fine>1);
-  scene.smooth(fine>1);
   depth(false,false);
   gl.disable(gl.BLEND);
+  into(clean); scene.tex(0); use('even',{uTex:0}); rect();
+  clean.smooth(fine>1);
 
   if(fine>1) {
     lens.size(Math.ceil(w/2),Math.ceil(v/2));
     into(lens);
-    scene.mip(); scene.tex(0); scene.tex(3,true);
-    use('lens',{uTex:0,uDepth:3,uNear:[NEAR,FAR],uFocus:[cam.focus-1.8,cam.focus+1.6],uOpen:1.5});
+    clean.mip(); clean.tex(0); scene.tex(3,true);
+    use('lens',{uTex:0,uDepth:3,uNear:[NEAR,FAR],uFocus:[Math.min(cam.focus-1.8,3.4),cam.focus+1.6],uOpen:1.5});
     rect();
   }
-  let from=scene;
+  let from=clean;
   const spill=glow.slice(0,fine>1?5:4), k0=fine>1?1:2;
   spill.forEach((g,i)=>{ g.size(Math.max(2,w>>i+k0),Math.max(2,v>>i+k0)); into(g); from.tex(0); use('spill',{uTex:0,uStage:i?1:0}); rect(); from=g; });
   gl.enable(gl.BLEND);
@@ -548,18 +649,19 @@ function paint(dt) {
   for(let i=spill.length-1;i>0;i--) { into(spill[i-1],true); spill[i].tex(0); use('spill',{uTex:0,uStage:2}); rect(); }
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   // The finished picture goes to the screen, and small and coarse to the plates, which are frosted.
-  const develop=o=>{ into(o); scene.tex(0); if(fine>1) lens.tex(2); glow[0].tex(3); use('film',{uTex:0,uLens:2,uGlow:3,uRush:rush,uPlain:o||fine<2?1:0}); rect(); };
+  const develop=o=>{ into(o); clean.tex(0); if(fine>1) lens.tex(2); glow[0].tex(3); use('film',{uTex:0,uLens:2,uGlow:3,uRush:rush,uPlain:o||w===cv.width&&fine<2?2:fine<2?1:0}); rect(); };
   mist.size(cv.width>>2,cv.height>>2);
   develop(mist);
   mist.mip();
   develop(null);
-  // The ray is drawn over the finished picture, sharp as light is.
-  if(active.k===GLOSS&&night>.02&&active.shot&&built(['beam'])) {
+  // The ray is drawn over the finished picture, sharp as light is, and only once nothing hangs before the crystal.
+  const ray=active.k===GLOSS&&active.shot?night*(1-ss(.1,.8,active.crack))*(1-ss(8.5,11,len(sub(cam.eye,active.at)))):0;
+  if(ray>.02&&built(['beam'])) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE,gl.ONE);
     const {seg,tone}=rayThrough(active), n=seg.length/4;
     use('beam',{uRes:[cv.width,cv.height]});
-    for(let i=0;i<n;i+=64) { set({uSeg:seg.slice(i*4,(i+64)*4),uTone:tone.slice(i*4,(i+64)*4).map((x,j)=>j%4<3?x*night:x)}); rect(Math.min(64,n-i)); }
+    for(let i=0;i<n;i+=64) { set({uSeg:seg.slice(i*4,(i+64)*4),uTone:tone.slice(i*4,(i+64)*4).map((x,j)=>j%4<3?x*ray:x)}); rect(Math.min(64,n-i)); }
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   drawPlates(dt);
@@ -576,21 +678,21 @@ function panels() {
 function drawPlates(dt) {
   const list=[];
   for(const p of plates) {
-    const diamond=p.el.matches('.gem'), a=p.el.id==='sound'&&!Sound.on?.38:1, b=p.el.getBoundingClientRect();
+    const diamond=p.el.matches('.gem'), b=p.el.getBoundingClientRect();
     if(!b.width) continue;
     if(p.hold?.[2]&&T>p.until) p.hold=null;
     const [x,y]=p.hold||[0,0];
     spring(p,p.hold?[-y*.34,x*.26,12]:[0,0,0],dt);
-    list.push([p,b,a,diamond]);
+    list.push([p,b,diamond]);
   }
   into(null,true);
   mist.tex(0);
   lights[0].tex(1);
   use('glass',{uTex:0,uLight:1,uLamps:7,uLean:lean,uRes:[W,H],uPx:d,uText:2});
-  for(const [p,b,a,diamond] of list) {
+  for(const [p,b,diamond] of list) {
     const small=Math.min(b.width,b.height)/2;
     p.pic.tex(2);
-    set({uUi:[look.lens,look.frost-1.4,diamond?small:Math.min(look.cut,small),Math.min(look.rim,small*(diamond?.62:.48))],uBox:[b.x+b.width/2,b.y+b.height/2,b.width/2,b.height/2],uR:euler(p.tip[0],p.tip[1],0),uSink:p.tip[2],uCut:p.cut,uShow:a});
+    set({uUi:[look.lens,look.frost-1.4,diamond?small:Math.min(look.cut,small),Math.min(look.rim,small*(diamond?.62:.48))],uBox:[b.x+b.width/2,b.y+b.height/2,b.width/2,b.height/2],uR:euler(p.tip[0],p.tip[1],0),uSink:p.tip[2],uCut:p.cut,uShow:1});
     rect();
   }
 }
@@ -615,7 +717,7 @@ area.addEventListener('pointerdown',e=>{
   held$=e.pointerId;
   vel.fill(0);
   const s=under(...mouse);
-  if(s?.mode==='hold'&&hittable(s)&&!s.mend) { s.hold=1; Sound.knock(); }
+  if(s?.mode==='hold'&&hittable(s)) s.hold=1;
 });
 const release=()=>{ held$=null; for(const s of stones) s.hold=0; };
 addEventListener('pointerup',e=>{
@@ -631,11 +733,11 @@ area.addEventListener('contextmenu',e=>{ if(e.pointerType!=='mouse') e.preventDe
 all('.hit').forEach(b=>{
   const s=chapter[b.closest('section').id].stone;
   b.addEventListener('click',()=>{ if(s.mode!=='hold'&&s.on) strike(s,s.on[0]+s.on[2]*.3,s.on[1]-s.on[2]*.3); });
-  b.addEventListener('keydown',e=>{ if(s.mode==='hold'&&(e.key===' '||e.key==='Enter')) { e.preventDefault(); if(hittable(s)&&!s.mend) s.hold=1; } });
+  b.addEventListener('keydown',e=>{ if(s.mode==='hold'&&(e.key===' '||e.key==='Enter')) { e.preventDefault(); if(hittable(s)) s.hold=1; } });
   b.addEventListener('keyup',release);
 });
 
-/* ---------- the address, the rail, the sound ---------- */
+/* ---------- the address, the rail ---------- */
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||!chapter[a.hash.slice(1)]) return;
@@ -651,49 +753,54 @@ document.addEventListener('focusin',e=>{ const c=e.target.closest('main > sectio
   rail.onpointermove=e=>{ if(on) slide(e); };
   rail.onpointerup=rail.onpointercancel=()=>{ on=false; };
 }
-{
-  const b=$('sound'), tell=()=>{ b.setAttribute('aria-pressed',Sound.on); moved=2; };
-  b.addEventListener('click',()=>{ Sound.turn(!Sound.on); tell(); if(Sound.on) Sound.knock(); });
-  tell();
-}
 
 /* ---------- start ---------- */
-const FIRST=['chart','scar','light','thin','walls','card','stone','copy','half','lens','spill','film','dust','glass','sun'], REST=['crack','shard','suns','beam'], jobs=[];
-let last=0, clockMs=0, count=0, calm=0, before=0, stuck=0, roof=9, hush=0;
+const FIRST=['chart','scar','light','thin','walls','card','stone','copy','half','even','lens','spill','film','dust','glass','sun'], REST=['crack','shard','suns','beam'], jobs=[];
+let last=0, calm=0, before=null, stuck=false, roof=9, roofAt=-99, patience=15, hush=0;
+const times=[], LATER=26;
+let warm=false;
 // Work that can wait is done when the page rests, one piece at a time.
 function work(raw) {
-  if(!jobs.length||rush>.03||raw>.05||frames%4||stones.some(s=>s.hold||s.to&&s.t<=0)) return false;
+  // Before the first flight all of it is done that the first two crystals need.
+  if(!prepared) {
+    const ready=built([...FIRST,...REST]), t=performance.now();
+    if(ready&&!warm) { REST.forEach(program); warm=true; }
+    while(jobs.length&&performance.now()-t<24) jobs.shift()();
+    if(ready&&jobs.length<LATER||opening===1||T>2.6) prepared=true;
+    return true;
+  }
+  if(!jobs.length||rush>.03||raw>.05||frames%4||stones.some(s=>s.hold||s.own.to&&s.own.t<=0)) return false;
   jobs.shift()();
   return true;
 }
-// The time of a frame, on average over a dozen, decides how fine the picture is. If a coarser picture is not faster, the
-// device keeps a slower beat of its own (a power saver does), and nothing is taken away for nothing.
-const grade=()=>fine+quality;
+// The usual time of a frame decides how fine the picture is: the middle one of forty, so that a hitch of the browser does not
+// pass for a slow device. If a coarser picture is not faster, the device keeps a slower beat of its own (a power saver does),
+// and nothing is taken away for nothing.
+const grade=()=>fine+quality, LEAST=.62;
 function govern(raw) {
-  if(raw>.4||hush>0) { hush--; return; }
-  clockMs+=raw*1000; count++;
-  if(count<12) return;
-  const ms=clockMs/count;
-  clockMs=count=0;
+  if(raw>.4||hush>0||opening<1) { hush--; return; }
+  if(times.push(raw*1000)<40) return;
+  const ms=times.sort((a,b)=>a-b)[20];
+  times.length=0;
+  if(T-roofAt>patience) roof=9;
   if(ms>20.5) {
     calm=0;
-    if(before&&ms>before.ms*.94) { if(++stuck>=2) { [fine,quality]=before.was; before=0; stuck=-1e9; anew=true; return; } } else stuck=Math.min(stuck,0);
-    if(stuck<0) return;
-    const was=before?.was&&stuck?before.was:[fine,quality];
-    roof=Math.min(roof,grade());
-    if(fine>1) fine=1; else if(quality>.5) quality=Math.max(.5,quality*clamp(Math.sqrt(16/ms),.6,.92)); else if(fine) fine=0; else return;
-    before={ms,was}; hush=6;
+    if(before&&ms>before.ms*.95) { [fine,quality]=before.was; before=null; stuck=true; anew=true; }
+    if(stuck) return;
+    before={ms,was:[fine,quality]}; roof=grade(); if(T-roofAt<patience+9) patience=Math.min(600,patience*4); roofAt=T;
+    if(fine>1) fine=1; else if(quality>LEAST) quality=Math.max(LEAST,quality*clamp(Math.sqrt(16/ms),.72,.93)); else if(fine) fine=0; else return;
+    hush=8;
   } else {
-    before=0;
-    // A long smooth spell: try a finer picture, but never again one that was too slow.
-    if((calm+=ms*12)>3500&&quality<1) { const up=Math.min(1,quality*1.12); calm=0; if(fine+up<roof-.02) { quality=up; hush=6; } }
+    before=null; stuck=false;
+    // Smooth for two seconds: a finer picture, but for a while not one that was too slow, and after every try for longer.
+    if((calm+=ms*40)>1800) { const up=Math.min(1,quality*1.15), next=quality<1?[fine,up]:fine<1?[1,1]:[fine,1]; calm=0; if(next[0]+next[1]<roof-.01&&next[0]+next[1]>grade()) { [fine,quality]=next; hush=8; } }
   }
 }
 function frame(t) {
   requestAnimationFrame(frame);
   const raw=(t-last)/1000||.016;
   last=t;
-  if(still&&!anew&&moved<=0&&scrollY===pos&&stones.every(s=>!s.hold&&!s.to&&!s.mend&&s.t<=0)) return;
+  if(still&&!anew&&moved<=0&&scrollY===pos&&stones.every(s=>!s.hold&&!s.own.to&&!s.own.mend&&s.own.t<=0)) return;
   moved--;
   paint(Math.min(raw,.05));
   if(work(raw)) hush=2; else govern(raw);
@@ -714,7 +821,7 @@ function start() {
   aimCamera(1);
   load(REST);
   cutFor(stones[0]);
-  jobs.push(...stones.flatMap(s=>[()=>{ ready3(BODY[s.k]); cutFor(s); if(s.k===GLOSS) GLOW??=breakUpBrilliant(); },()=>{ if(s.k!==GLOSS) filmOf(s); }]),...stones.filter(s=>s.k<NC&&s.mode!=='scroll').flatMap(s=>[1,2,3].map(w=>()=>cutOf(BODY[s.k],w))),...Sound.prepare());
+  jobs.push(...stones.flatMap(s=>[()=>{ ready3(BODY[s.k]); cutFor(s); if(s.k===GLOSS) GLOW??=breakUpBrilliant(); },()=>filmOf(s)]),...stones.filter(s=>s.k!==PRISM).flatMap(s=>[1,2,3].map(w=>()=>cutOf(measure(BODY[s.k]),w))));
   requestAnimationFrame(t=>{ last=t; frame(t); root.classList.add('lit'); });
   new ResizeObserver(measureAll).observe(cv);
   new ResizeObserver(measureAll).observe(one$('main'));
