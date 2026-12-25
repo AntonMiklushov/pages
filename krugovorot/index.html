@@ -439,10 +439,10 @@ html{scroll-padding-top:3.6rem}
 .race-fly .race-face{position:absolute;transform-origin:50% 50%}
 .race-card{position:sticky;top:3.6rem;z-index:2;background:var(--paper);opacity:0;transition:opacity .7s;height:calc(100svh - 3.6rem);display:grid;grid-template-columns:minmax(0,25rem) minmax(0,1fr);
            gap:0 clamp(2rem,5vw,5.5rem);padding:clamp(1.4rem,4.5vh,3.2rem) clamp(14px,4vw,64px);overflow:hidden}
-.race-card.on{opacity:1;pointer-events:auto}
+.race-card.on{opacity:1;pointer-events:auto;touch-action:pinch-zoom}
 .race-old{position:absolute;left:0;right:0;pointer-events:none}
 .race-line{position:absolute;inset:0 0 auto;height:4px}
-.race-line i{display:block;height:100%;background:var(--yellow);transform-origin:0 0;transform:scaleX(0)}
+.race-line i{display:block;height:100%;background:var(--yellow);transform-origin:0 0;transform:scaleX(0);transition:transform .8s cubic-bezier(.45,.02,.12,1)}
 .race-head{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;border-top:7px double var(--yellow);padding-top:1rem}
 .race-count{margin:0;font:italic 600 1.1rem/1.2 var(--text);color:var(--yellow);font-variant-numeric:tabular-nums}
 .race-head h2.v3-heading{margin:.5rem 0 1rem;padding:0;background:none;font:600 clamp(2.3rem,3.7vw,3.7rem)/1.02 var(--serif);letter-spacing:-.02em;
@@ -474,7 +474,7 @@ html{scroll-padding-top:3.6rem}
 @media(max-height:760px){.race-first{display:none}}
 .race-mark{position:absolute;left:0;width:1px;height:1px}
 #full{position:fixed;inset:0 0 0 auto;margin:0;width:min(46rem,94vw);height:100%;max-width:none;max-height:none;border:0;border-left:1px solid var(--yellow);
-      padding:0 clamp(1rem,3vw,2.2rem) 2rem;background:var(--paper);color:var(--ink);overflow:auto}
+      padding:0 clamp(1rem,3vw,2.2rem) 2rem;background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 #full::backdrop{background:#000a}
 #full h2{margin:0 0 1rem;padding:0 4rem 0 0;background:none;font:600 2.2rem/1.05 var(--serif);text-transform:none}
 #full .bar-list{columns:1;display:block}
@@ -1217,23 +1217,120 @@ else {
     card.classList.toggle('on', open);
     graph.classList.toggle('gone', open);
   }
+  // Places on the page where a card is at rest: -1 is the graph, then the rankings; after the last one the page goes on.
+  const base = () => track.getBoundingClientRect().top + scrollY - bar;
+  const last = () => base() + lead + stride * steps.length;  // from here on the last card moves away with the page
+  const out = () => base() + track.offsetHeight;
+  const stop = i => i >= steps.length - 1 ? last() : i >= 0 ? base() + (graph || i ? lead + stride * (i + .5) : 0)
+    : Math.max(0, hold.getBoundingClientRect().top + scrollY - parseFloat(graph.style.top));
+  const floor = graph ? -1 : 0;
+  const jump = (top, behavior = 'instant') => { scrollTo({top, behavior}); };
+  let drive = -1e9;  // when the reader last moved the page itself with a wheel or a finger
+  let side = -1, within = false;
   function step() {
-    const way = (bar + 6 - track.getBoundingClientRect().top - lead) / stride, i = Math.max(graph ? -1 : 0, Math.min(steps.length - 1, Math.floor(way)));
-    line.style.transform = `scaleX(${Math.max(0, Math.min(1, way / steps.length)).toFixed(4)})`;
+    const time = performance.now(), from = stop(floor), to = last();
+    if (time - drive < 400) {  // the page glides on after a flick: it must stop at the nearest card, not run through the deck
+      drive = time;
+      if (side < 0 && scrollY > from + 2) { jump(from); hush(time); }
+      else if (side > 0 && scrollY < to - 2) { jump(to); hush(time); }
+    }
+    side = scrollY <= from + 2 ? -1 : scrollY >= to - 2 ? 1 : 0;
+    const way = (bar + 6 - track.getBoundingClientRect().top - lead) / stride, i = Math.max(floor, Math.min(steps.length - 1, Math.floor(way)));
+    line.style.transform = `scaleX(${(i + 1) / steps.length})`;
     if (i < 0 === open) turn(i); else if (i >= 0 && i !== now) show(i);
+    within = open && scrollY <= to + 2;
   }
+
+  // One gesture turns one card, however long or strong it is.
+  function mine(way, target) {  // does a gesture in this direction belong to the deck, or does the page scroll as usual?
+    if (document.querySelector('dialog[open]')) return false;
+    for (let el = target; el instanceof Element && el !== document.body; el = el.parentElement) {
+      const more = el.scrollHeight - el.clientHeight;
+      if (more > 1 && (way > 0 ? el.scrollTop < more - 1 : el.scrollTop > 0) && /auto|scroll/.test(getComputedStyle(el).overflowY)) return false;
+    }
+    const from = stop(floor);
+    if (scrollY < from - 2 || scrollY >= out() - 2) return false;
+    return way > 0 || (graph ? open : now > 0) || scrollY > from + 2;
+  }
+  function go(way) {
+    const soft = calm ? 'instant' : 'smooth', next = (open ? now : -1) + way;
+    if (scrollY > last() + 2) jump(way > 0 ? out() : last(), soft);
+    else if (next >= steps.length) jump(out(), soft);
+    else { jump(stop(Math.max(floor, next))); step(); }
+  }
+  let held = false, acted = -1e9, heard = -1e9, sum = 0, heading = 0, force = [];
+  function hush(time) { held = true; acted = time; sum = 0; }  // the rest of this gesture does nothing
+  const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+  const behind = at => full.open && at.clientX < full.getBoundingClientRect().left;  // the dimmed page beside the full list
+  addEventListener('wheel', e => {
+    if (behind(e)) { e.preventDefault(); return; }
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+    // the time of the event itself: a busy page handles events late, and that must not look like a pause
+    const time = e.timeStamp, pause = time - heard > 180, way = Math.sign(e.deltaY);
+    const size = Math.abs(e.deltaY) * [1, 33, innerHeight][e.deltaMode];
+    heard = time;
+    if (pause || way !== heading) { force = []; sum = 0; }
+    force = [...force.slice(-5), size];
+    // A touchpad goes on by itself with fading strength; a wheel that is still being turned keeps its strength.
+    const steady = force.length === 6 && mean(force.slice(3)) >= 20 && mean(force.slice(3)) >= .98 * mean(force.slice(0, 3));
+    if (held && (way !== heading || (pause && time - acted > 350) || (steady && time - acted > 650))) held = false;
+    heading = way;
+    if (held) { e.preventDefault(); return; }
+    if (!mine(way, e.target)) { drive = time; return; }
+    e.preventDefault();
+    sum += size;
+    if (sum >= 12) { hush(time); go(way); }
+  }, {passive: false});
+
+  let finger = null;
+  addEventListener('touchstart', e => {
+    const at = e.touches[0], svg = e.target.closest?.('.flow svg');
+    // an enlarged graph moves under one finger
+    finger = e.touches.length > 1 || svg?.style.touchAction === 'none' ? null
+      : {x: at.clientX, y: at.clientY, target: e.target, card: card.contains(e.target), deck: card.contains(e.target) || Boolean(graph?.contains(e.target))};
+  }, {passive: true});
+  addEventListener('touchmove', e => {
+    if (behind(e.touches[0]) && e.cancelable) e.preventDefault();
+    if (e.touches.length > 1) finger = null;
+    if (!finger) return;
+    const x = e.touches[0].clientX - finger.x, y = e.touches[0].clientY - finger.y, way = -Math.sign(y);
+    if (finger.done) { if (e.cancelable) e.preventDefault(); return; }
+    if (!y || (Math.abs(x) > Math.abs(y) && !finger.ours)) return;
+    if (!finger.ours && !(finger.deck && e.cancelable && mine(way, finger.target))) {
+      if (!finger.card) { finger = null; drive = performance.now(); }
+      return;
+    }
+    finger.ours = true;
+    e.preventDefault();
+    if (Math.abs(y) > 24) { finger.done = true; go(way); }
+  }, {passive: false});
+  for (const type of ['touchmove', 'touchend']) addEventListener(type, () => { if (!finger && performance.now() - drive < 1000) drive = performance.now(); }, {passive: true});
+  addEventListener('click', () => { drive = -1e9; }, true);  // the menu may go anywhere
+  addEventListener('keydown', e => {
+    const way = {ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1}[e.key];
+    if (!way || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && e.target.closest?.('button, a, [role=button]'))) return;
+    if (!mine(way, e.target)) return;
+    e.preventDefault();
+    const time = performance.now();
+    if (e.repeat && time - acted < 650) return;
+    acted = time;
+    go(way);
+  });
+
   let asked = false, width = 0, tall = 0;
   addEventListener('scroll', () => { if (!asked) { asked = true; requestAnimationFrame(() => { asked = false; step(); }); } }, {passive: true});
   new ResizeObserver(() => {  // a phone's address bar changes only the height, and only a little: keep the card then
     if (innerWidth === width && Math.abs(innerHeight - tall) < 120) return;
     width = innerWidth; tall = innerHeight;
-    const i = Math.max(0, now);
-    measure(); show(i, true); step();
+    const i = Math.max(0, now), stay = within;
+    measure(); show(i, true);
+    if (stay) jump(stop(i));
+    step();
   }).observe(document.documentElement);
   if (graph) {
     new ResizeObserver(pin).observe(graph);
     // the keyboard can reach both cards: bring the one with the focus to the reader
-    card.addEventListener('focusin', () => { if (!open) marks[0].scrollIntoView(); });
+    card.addEventListener('focusin', () => { if (!open) { jump(stop(0)); step(); } });
     graph.addEventListener('focusin', () => { if (open) hold.scrollIntoView(); });
   } else card.classList.add('on');
   document.fonts?.ready.then(() => { measure(); show(Math.max(0, now), true); });
