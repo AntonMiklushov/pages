@@ -264,7 +264,9 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 .flow .name{filter:drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1px #0d0c0f)}
 .flow .name.hide{pointer-events:none}
 @keyframes flow{to{stroke-dashoffset:-26}}
-@media(prefers-reduced-motion:reduce){.flow .beads{animation:none}}
+.flow .gliding svg{overflow:visible;transform-origin:0 0;will-change:transform}
+.gone .beads{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){.flow .beads{animation:none}}
 .flow button{border:0;background:var(--raised);color:var(--ink)}
 .flow button:hover:not(:disabled){background:#38333a}
 .flow aside{overflow:auto;padding:1.3rem 1.2rem;background:var(--raised)}
@@ -570,6 +572,8 @@ else {
   const heavy = n => n.taken / most + n.near.size / 11;
   [...nodes].sort((a, b) => heavy(a) - heavy(b)).forEach((n, i) => { n.deep = i / Math.max(1, nodes.length - 1); });
   nodes.forEach(n => { n.faded = d3.interpolateRgb(tone(n.share)[0], paper); });
+  // A phone pays for every repaint of the whole graph: there it does not sway, and it is still when nobody touches it.
+  const touch = matchMedia('(pointer:coarse)').matches;
   const stage = svgEl.parentElement, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const pen = document.createElement('canvas').getContext('2d');  // measures the names
   const sides = ['Вышло раньше', 'Вышло позже'].map((text, i) => Object.assign(make('div', text), {className: i ? 'side to' : 'side from', hidden: true}));
@@ -698,12 +702,14 @@ else {
         l.goal.bend = l.source.id === picked ? .16 : -.16;  // one whirl around the picked channel
         return;
       }
-      const a = at(l.source), b = at(l.target);
+      if (picked !== null && touch) return;  // hardly visible now, and the search is slow for a phone
+      const a = at(l.source), b = at(l.target), others = nodes.filter(n => n !== l.source && n !== l.target).map(n => [n, at(n).x, at(n).y, (at(n).r + 3) ** 2]);
       let best = null;
       for (const bend of [.13, -.13, .2, -.2, .28, -.28, .04, -.04, .36, -.36, .45, -.45, .55, -.55]) {
+        if (best && best.cost <= Math.abs(bend) * .5) continue;  // it cannot win
         const met = new Set(), low = Math.min(a.z, b.z);
         for (const [x, y] of bow(a, b, bend))
-          for (const n of nodes) if (n !== l.source && n !== l.target && Math.hypot(at(n).x - x, at(n).y - y) < at(n).r + 3) met.add(n);
+          for (const [n, nx, ny, reach] of others) if ((nx - x) * (nx - x) + (ny - y) * (ny - y) < reach) met.add(n);
         // running over a far circle hides its number, passing under a near one does not
         const cost = d3.sum(met, n => at(n).z < low ? 2 : .6) + Math.abs(bend) * .5;
         if (!best || cost < best.cost) best = {cost, bend};
@@ -831,7 +837,7 @@ else {
   // Motion. The eye shifts a little with the mouse, near things more than far ones; without a mouse it sways slowly.
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const eye = {x: 0, y: 0}, look = {x: 0, y: 0};
-  let mouse = false, visible = true, asked = false, before = 0, phase = 0, skip = false, resized = true, moving = false;
+  let mouse = false, visible = true, asked = false, before = 0, phase = 0, skip = false, resized = true, moving = false, gliding = false, drawnAt = view;
   const wake = () => { if (!asked) { asked = true; before = 0; requestAnimationFrame(tick); } };
   function follow(o, step) {  // a soft spring without overshoot
     o.now ??= {...o.goal}; o.speed ??= {};
@@ -847,12 +853,13 @@ else {
   }
   function tick(time) {
     asked = false;
+    if (gliding) return;  // the finger moves the finished picture
     const step = before ? Math.min(time - before, 50) / 1000 : 1 / 60;
     let busy = false;
     for (const o of nodes) busy = follow(o, step) || busy;
     for (const o of links) busy = follow(o, step) || busy;
     if (busy !== moving) { moving = busy; root.classed('moving', busy); }  // the shadows of moving names cost too much
-    const sway = !calm && visible && !mouse;
+    const sway = !calm && !touch && visible && !mouse;
     if (sway) { phase += step; look.x = .75 * Math.sin(phase * .42); look.y = .6 * Math.sin(phase * .31 + 1); }
     const ease = 1 - Math.exp(-step * 5), dx = look.x - eye.x, dy = look.y - eye.y;
     if (!calm) { eye.x += dx * ease; eye.y += dy * ease; }
@@ -863,6 +870,7 @@ else {
     if (busy || sway || looking) { asked = true; before = time; requestAnimationFrame(tick); }
   }
   function draw(all) {  // while the picture only sways, sizes and colours stay as they are
+    drawnAt = view;
     const k = view.k, reach = small ? 13 : 24;
     nodes.forEach(n => {
       const o = n.now, lift = (o.z - .35) * reach;
@@ -943,18 +951,38 @@ else {
     aim();
   }
 
+  function glide() {  // the graphics chip shifts and scales the picture drawn last; nothing is drawn anew
+    const k = view.k / drawnAt.k;
+    if (!gliding) { gliding = true; stage.classList.add('gliding'); }
+    svgEl.style.transform = `translate(${view.x - k * drawnAt.x}px,${view.y - k * drawnAt.y}px) scale(${k})`;
+  }
+  function land() {  // the finger is up: one sharp drawing in the same place
+    if (!gliding) return;
+    gliding = false;
+    const k = view.k / drawnAt.k;
+    svgEl.style.transform = '';
+    svgEl.style.touchAction = view.k > 1.02 ? 'none' : '';
+    stage.classList.remove('gliding');
+    for (const n of nodes) for (const key of ['f', 'tx', 'ty']) n.now[key] *= k;  // names go back to their size softly
+    names(); paint(); draw(true); wake();
+  }
+
   const zoom = d3.zoom().scaleExtent([.6, 5])
     .filter(e => e.type === 'wheel' ? e.ctrlKey || e.metaKey : e.type.startsWith('touch') ? e.touches.length > 1 || view.k > 1.02 : !e.button)
     .on('zoom', e => { view = e.transform; resized = true;
+      if (e.sourceEvent?.type.startsWith('touch')) { glide(); return; }
       svgEl.style.touchAction = view.k > 1.02 ? 'none' : '';  // one finger moves an enlarged graph, else it scrolls the page
-      if (nodes[0].goal) { names(); paint(); wake(); } });
-  svg.call(zoom).on('dblclick.zoom', null).on('click', () => {  // an empty place: back to the whole graph
+      if (nodes[0].goal) { names(); paint(); wake(); } })
+    .on('end', land);
+  // on the stage, not on the picture: the picture itself moves under the finger
+  const ground = d3.select(stage).call(zoom).on('dblclick.zoom', null);
+  svg.on('click', () => {  // an empty place: back to the whole graph
     if (shifted && picked === null) { shifted = false; arrange(); }
     pick(null); fit();
   });
   let shifted = false;  // circles dragged by hand
   const still = calm ? 0 : 350;
-  const fit = () => svg.transition().duration(still).call(zoom.transform, d3.zoomIdentity);
+  const fit = () => ground.transition().duration(still).call(zoom.transform, d3.zoomIdentity);
   stage.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const area = stage.getBoundingClientRect();
