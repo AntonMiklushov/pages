@@ -2,6 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Круговорот новостей в тг каналах</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEWX3MiS1cGP0L2Oz7yNzbr/omv8nWj4mmb3mmaPtJ/1mWX0mGXvlWOliWqoa0pNYVlYOy0tNjQdGxsVFBcVExUTExYTEhUSEhUTERQSERQRERQQEBMPDRAJCxAFBw0JAwjd57IHAAAD80lEQVR42tWX2ZakIAyGcUFFPcomarH4/m85QbtKUOp0V8/NTC6qPGI+fkISFK1/aehfB8xKzb8FTEJMqzZGr8pffQiYxGq3zc4cTBm40u8YSYBQdlNsHAkhZQk/48jEZpX4IWBSm2EjyRBC2W7+gozMbPP0A8AsrGHgneVlWXwZXGWeYTahXrO8AUx6YwShoizyyOAGQoRt+liHMEYlAcLoMUNX7ycDZaOwniA2xr4IMUBsnMDs+RsDFSBCeP+MbdMdAAMleuu+I1AJhA1UetAVAP55dvGHEMaELBu3ERVovAOu/j74eZYd/+fdrCQIlNwBk+Fl4F+UsP9ZCbb/n4giR0UKMK+anOv37iUkoE9ln5Ihwgc5AYDIBP45IiOHEjBgUBR89LKjYF4Bk2VZcUaqGFfIGTEpMChLvZkxXF8CoMy5gNLv9irmML9nn6BFACBxHsAOhP58u1UepCAJNF4BkyVPhUVGuLlX7uyDdAYSERMCIAIoOwqoyAt2n39Vc+i/A+YAoAz3DQC2PQhP5G9s6O9lxuUMbUtDE0Eof41E+rUgKM5HIvQc7YJvgoKRtIDJjL4tnV0CEpof9YzCRqp9ynCTaOTzxMe9y+VHYSQBPtIClpI+CKA1C1hkeQiBakgB9qW8OUjgcNB2M6cQduzjJ0fbPAl1CmF2+s3Z+BJCLgAp1YdCLm3dOaOkXH4uZAoByrKBcuus/kBIDKAY98NAxYdCAgVdW2Nc9d8KuQ2gr1rq6qbt2uoU8kj6PxzAEwDN+6ptGmB0TyEqtQ4tKHf2EcqIAc0O8ULwYO+rkI6CQqqcVTI6nRctToBn9HgQ+i5B2aGq/SqZcfHp/Fh6HAJgfnMXIEBACwIxrmGNWkUdaQgBeHBLYgGW9/URqQZj6mQIsAPuzvmpE3f9Uj9eD7VVr6NUlhGgGo7XiEtbP/2b7iXgCXABACT03KkoH6Vy/HwEBCyP9T0AJuipcQ/IR7UsCnL74SztzycCAWlA01V4z0drtNbWOUUHXAX+w8s/BgSr6Px2U8aF4IwOPcZde9L75x4GAAqAFtdtgIB8rHsw2LOqDQbqhlm5pgB4iPOx65oKrOm68G4TBCAGwACtqjAU8HgbzL3rr2P/AFBB+jja4Zhwsa5qYv8TsA9Ix6Ao2nfuENqeuUQ/8C0J5t9TUgxhxC/ueODXHH2dzl+BldpByuD2ytiLsKfQkN687qvnxirptEdUsAl7BOGnO5oddJJ7r0ycTHIFhM8doFR1Xfn+5LPqAcn9w08euVonKB2Gfjdos9AK3Zps92/ORil9CRjh31SFdnun//Czb5FwwGj/pqr9pfrdh+fi31SX//vb+Xv7AyucLb9qtAX/AAAAAElFTkSuQmCC">
 <meta name="description" content="Круговорот новостей в тг каналах. Все события вымышлены, все совпадения случайны. Как считали на самом деле — в конце.">
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
@@ -225,11 +226,14 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
       -webkit-mask:radial-gradient(closest-side,#000,#0000);mask:radial-gradient(closest-side,#000,#0000)}
 .flow svg{position:relative}
 .flow .link path{fill:none;pointer-events:none}
+.flow .link{color:#94897d}
+.flow .mutual{color:var(--cool)}
+.flow .link.from:not(.mutual){color:#8fd0bd}
+.flow .link.to:not(.mutual){color:#f79a66}
 .flow .edge{stroke:#0d0c0f}
-.flow .wire{stroke:#94897d}
-.flow .mutual .wire{stroke:var(--cool)}
-.flow .from .wire{stroke:#8fd0bd}
-.flow .to .wire{stroke:#f79a66}
+.flow .link .cap{fill:#0d0c0f;stroke:#0d0c0f;stroke-width:7;stroke-linejoin:round}
+.flow .wire{stroke:currentColor}
+.flow .link .tip{fill:currentColor}
 .flow .side{position:absolute;top:.8rem;font:italic 600 1.25rem/1.1 var(--text,inherit);pointer-events:none}
 .flow .side.from{left:1.1rem;color:#8fd0bd}
 .flow .side.to{right:1.1rem;color:#f79a66}
@@ -244,7 +248,7 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 .flow :is(.disc,.halo,.plate){vector-effect:non-scaling-stroke}
 .flow .shadow{pointer-events:none}
 .flow .initials{font-family:var(--text,Georgia,serif);font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.flow .node image,.flow .plate,.flow .veil{pointer-events:none}
+.flow .node image,.flow .tags,.flow .veil{pointer-events:none}
 .flow .veil{fill:#0d0c0f}
 .flow .moving .name{filter:none}
 .flow .plate{stroke:#0d0c0f;stroke-width:1.5}
@@ -254,7 +258,7 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 .flow .to .disc{stroke:#f79a66}
 .flow .both .disc{stroke:var(--cool)}
 .flow .node:hover .disc,.flow .node:focus-visible .disc,.flow .node.on .disc{stroke:#fff}
-.flow .node .inside{font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.flow .inside{font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .flow .label{fill:var(--ink);font-weight:650;text-anchor:middle}
 /* a shadow, not a dark outline: tools that repaint pages turn dark outlines white and drown the letters */
 .flow .name{filter:drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1px #0d0c0f)}
@@ -755,10 +759,6 @@ else {
   }
 
   const defs = svg.append('defs');
-  for (const [id, color] of [['plain', '#94897d'], ['mutual', '#86a9d1'], ['from', '#8fd0bd'], ['to', '#f79a66']])
-    defs.append('marker').attr('id', 'tip-' + id).attr('viewBox', '0 0 10 10').attr('refX', 8).attr('refY', 5)
-      .attr('markerWidth', 13).attr('markerHeight', 13).attr('markerUnits', 'userSpaceOnUse')
-      .attr('orient', 'auto-start-reverse').append('path').attr('d', 'M0 0 10 5 0 10z').attr('fill', color);
   const dark = defs.append('radialGradient').attr('id', 'shadow');
   for (const [at, alpha] of [[0, .85], [.62, .6], [1, 0]])
     dark.append('stop').attr('offset', at).attr('stop-color', '#000').attr('stop-opacity', alpha);
@@ -769,30 +769,38 @@ else {
   const arrow = pileOf.selectAll('g.link').data(links).join('g').attr('class', l => l.back ? 'link mutual' : 'link');
   const girth = l => 1.2 + 18 * Math.max(l.share, l.back);
   const edge = arrow.append('path').attr('class', 'edge').attr('stroke-width', l => girth(l) + 7);
+  const cap = arrow.append('path').attr('class', 'cap');  // the dark edge of the heads
   const wire = arrow.append('path').attr('class', 'wire').attr('stroke-width', girth);
   const beads = arrow.append('path').attr('class', 'beads').attr('stroke-width', l => 3 + .5 * girth(l));
+  const tip = arrow.append('path').attr('class', 'tip');
   const node = pileOf.selectAll('g.node').data(nodes).join('g').attr('class', 'node')
     .attr('tabindex', 0).attr('role', 'button').attr('aria-label', n => n.title);
   // Everything is built once at a unit size (radius 50, letters 20 or 10) and then only moved and scaled: that is cheap.
   const body = node.append('g');
   body.append('circle').attr('class', 'shadow').attr('fill', 'url(#shadow)').attr('r', 75).attr('cx', 9).attr('cy', 17);
   body.append('circle').attr('class', 'halo').attr('r', 58);
+  // a picture fills the whole circle and the rim lies on its edge: a gap between them would look like a second ring
+  body.filter(n => n.logo).append('image').attr('href', n => n.logo).attr('x', -50).attr('y', -50).attr('width', 100).attr('height', 100);
   const disc = body.append('circle').attr('class', 'disc').attr('r', 50);
-  body.filter(n => n.logo).append('image').attr('href', n => n.logo).attr('x', -46).attr('y', -46).attr('width', 92).attr('height', 92);
   body.filter(n => pictures && !n.logo).append('text').attr('class', 'initials').attr('fill', n => tone(n.share)[1]).text(short)
     .attr('font-size', n => 50 * [1.15, .95, .72, .58, .5][short(n).length - 1]);
   const veil = body.append('circle').attr('class', 'veil').attr('r', 52);  // darkens far circles; cheaper than transparency
-  const badge = node.filter(n => n.percent).append('g');
+  // the tags lie above all circles and arrows, or an arrow would cross out the digits
+  const holder = pictures ? root.append('g').attr('class', 'tags').attr('aria-hidden', 'true').selectAll('g').data(nodes).join('g')
+    .attr('data-channel', n => n.title) : node;
+  const badge = holder.filter(n => n.percent).append('g');
   if (pictures) badge.append('rect').attr('class', 'plate').attr('fill', n => tone(n.share)[0]).attr('height', 13.5).attr('y', -6.2)
     .attr('width', n => 5.6 * n.percent.length + 7.5).attr('x', n => -2.8 * n.percent.length - 3.75);
-  badge.append('text').attr('class', 'inside').attr('font-size', 10).attr('y', pictures ? .8 : 0).attr('fill', n => tone(n.share)[1])
+  badge.append('text').attr('class', 'inside').attr('font-size', 10)
+    .attr('y', pictures ? 4.1 : 0).style('dominant-baseline', pictures ? 'alphabetic' : null)  // digits in the middle of the tag
+    .attr('fill', n => tone(n.share)[1])
     .text(n => n.percent);
   const name = root.append('g').selectAll('g').data(nodes).join('g').attr('class', 'name').attr('aria-hidden', 'true');
   name.append('text').attr('class', 'label').attr('font-size', 20).selectAll('tspan').data(n => n.lines).join('tspan')
     .attr('x', 0).attr('y', (_, i) => 18 + 21 * i).text(t => t);
   const refs = (o, key, selection) => selection.each(function (d) { (o(d).el ??= {})[key] = this; });
-  for (const [key, layer] of Object.entries({node, body, disc, veil, badge, name, hit})) refs(n => n, key, layer);
-  for (const [key, layer] of Object.entries({arrow, edge, wire, beads})) refs(l => l, key, layer);
+  for (const [key, layer] of Object.entries({node, holder, body, disc, veil, badge, name, hit})) refs(n => n, key, layer);
+  for (const [key, layer] of Object.entries({arrow, edge, cap, wire, beads, tip})) refs(l => l, key, layer);
   const drawn = new WeakMap();
   function set(el, key, value) {  // touch the page only when something changed
     let old = drawn.get(el);
@@ -818,8 +826,6 @@ else {
       node.classed(way, n => n.id !== focus && side.has(n.id));
     }
     arrow.attr('class', l => `link ${l.back ? 'mutual ' : ''}${l.hot ? 'near ' : ''}${l.way}`);
-    wire.attr('marker-end', l => `url(#tip-${l.back ? 'mutual' : l.way || 'plain'})`)
-      .attr('marker-start', l => l.back ? 'url(#tip-mutual)' : null);
   }
 
   // Motion. The eye shifts a little with the mouse, near things more than far ones; without a mouse it sways slowly.
@@ -866,24 +872,35 @@ else {
     stage.style.setProperty('--dy', `${(eye.y * reach * .5).toFixed(1)}px`);
     const rim = (n, mx, my, gap) => {
       const x = mx - n.x, y = my - n.y, h = Math.hypot(x, y) || 1, far = n.r + gap + (n.id === picked ? n.r * .16 + 3 : 0);
-      return `${(n.x + x / h * far).toFixed(1)} ${(n.y + y / h * far).toFixed(1)}`;
+      return [n.x + x / h * far, n.y + y / h * far];
+    };
+    const dot = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    // The line ends inside the base of the head, so a thick line never covers the point; the head grows with the line.
+    const head = ([x, y], mx, my, thick) => {
+      const h = Math.hypot(mx - x, my - y) || 1, u = (mx - x) / h, v = (my - y) / h;
+      const long = Math.min(9.5 + .95 * thick, h * .8), half = 4.6 + .85 * thick, bx = x + u * long, by = y + v * long;
+      return {shape: `M${dot(x, y)}L${dot(bx - v * half, by + u * half)} ${dot(bx + v * half, by - u * half)}Z`, end: dot(bx - u, by - v)};
     };
     for (const l of links) {
       const {source: a, target: b, el} = l, bend = l.now.bend;
       const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend;
-      const path = `M${rim(a, mx, my, l.back ? 5 : 1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${rim(b, mx, my, 5)}`;
+      const thick = girth(l), end = head(rim(b, mx, my, 5), mx, my, thick), start = l.back ? head(rim(a, mx, my, 5), mx, my, thick) : null;
+      const path = `M${start ? start.end : dot(...rim(a, mx, my, 1))}Q${dot(mx, my)} ${end.end}`, heads = end.shape + (start ? start.shape : '');
+      set(el.cap, 'd', heads); set(el.tip, 'd', heads);
       set(el.edge, 'd', path); set(el.wire, 'd', path); set(el.beads, 'd', l.hot ? path : '');
       if (all) set(el.arrow, 'opacity', l.now.a.toFixed(2));
     }
     for (const n of nodes) {
       const {el, now} = n, at = `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`;
       set(el.node, 'transform', at);
+      if (pictures) set(el.holder, 'transform', at);
       set(el.hit, 'transform', at);
       set(el.name, 'transform', `translate(${(n.x + now.tx).toFixed(1)},${(n.y + now.ty).toFixed(1)}) scale(${(now.f / 20).toFixed(3)})`);
       if (!all) continue;
       set(el.body, 'transform', `scale(${(n.r / 50).toFixed(3)})`);
       set(el.hit, 'r', Math.max(22, n.r).toFixed(0));
-      set(el.disc, 'fill', n.faded(Math.round(10 * (1 - clamp(now.z))) / 20));
+      set(el.disc, n.logo ? 'stroke' : 'fill', n.faded(Math.round(10 * (1 - clamp(now.z))) / 20));
+      if (n.logo) set(el.disc, 'fill', 'transparent');
       set(el.veil, 'fill-opacity', (1 - now.a * (n.logo ? .6 + .4 * clamp(now.z) : 1)).toFixed(2));
       set(el.name, 'opacity', now.t.toFixed(2));
       if (!el.badge) continue;
@@ -1180,6 +1197,7 @@ else {
     open = opening;
     const go = !calm && graph.getBoundingClientRect().bottom > 0;
     const circles = go ? new Map([...graph.querySelectorAll('.flow .node')].map(el => [el.getAttribute('aria-label'), el])) : new Map();
+    const tags = new Map([...graph.querySelectorAll('.flow .tags > g')].map(el => [el.dataset.channel, el]));
     for (const row of live) {
       const place = steps[Math.max(0, now)].place.get(row.name), circle = circles.get(row.name), pic = row.el.querySelector('.race-face');
       if (!(place < room) || !circle || !pic) continue;
@@ -1190,8 +1208,9 @@ else {
       const there = `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})`;
       const path = opening ? [there, 'none'] : ['none', there];
       fly.append(twin);
-      pic.style.opacity = circle.style.opacity = 0;
-      const stop = () => { twin.remove(); pic.style.opacity = circle.style.opacity = ''; flight = flight.filter(other => other !== stop); };
+      const real = [pic, circle, tags.get(row.name)].filter(Boolean);  // out of sight while the copy flies
+      real.forEach(el => { el.style.opacity = 0; });
+      const stop = () => { twin.remove(); real.forEach(el => { el.style.opacity = ''; }); flight = flight.filter(other => other !== stop); };
       flight.push(stop);
       twin.animate(path.map(transform => ({transform})), {duration: TIME, delay: place * 35, easing: ease, fill: 'both'}).finished.then(stop, () => {});
     }
