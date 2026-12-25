@@ -35,18 +35,16 @@ html:not(.live) .live-only{display:none}
 .live #stage{display:block;position:fixed;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .live #stage:active{cursor:grabbing}
 .live main>section{height:calc(var(--long)*100vh);height:calc(var(--long)*100svh)}
-.live .panel{position:fixed;inset:0;height:100vh;height:100svh;pointer-events:none;opacity:0;padding:104px calc(var(--side) + 20px) 34px;display:grid;align-content:end;justify-items:center;gap:18px}
-.live .row{justify-content:center}
-.live .panel.sharp :is(a,button){pointer-events:auto}
-.live.lit :is(a,button).glass{color:transparent}
-/* The words of a chapter are cut in glass in the scene itself; here they stay for those who listen to the page. */
+.live .panel{position:fixed;inset:0;height:100vh;height:100svh;pointer-events:none}
+/* The scene has no words in it; they stay for those who listen to the page. */
+.live :is(.row,#lang){display:none}
 .live .panel :is(h1,h2,p){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .live .hit{display:block;position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;color:transparent;font-size:1px}
-.live .hit:focus-visible{left:calc(67% - 90px);top:calc(50% - 90px);width:180px;height:180px}
+.live .hit:focus-visible{left:calc(50% - 90px);top:calc(50% - 90px);width:180px;height:180px}
 .bar{z-index:3}
 .live .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px var(--side);pointer-events:none}
 .live .bar>*{pointer-events:auto}
-.bar nav{display:flex;gap:10px}
+.live #sound{width:44px;min-height:44px;padding:0}
 .bar .glass{min-height:46px;padding:0 22px;font-size:16px}
 
 /* The slider that breaks the prism in the game stands upright here: it is the page itself. */
@@ -61,16 +59,12 @@ html:not(.live) .live-only{display:none}
  :root{--side:20px}
  h1{font-size:15.9vw}
  h2{font-size:clamp(40px,13vw,120px)}
- .live .panel{padding:88px 20px max(34px,env(safe-area-inset-bottom))}
  .live .bar{padding-block:14px}
  .live .rail{display:none}
- .live .row{max-width:none}
  .row .glass{padding:0 22px}
- .live .hit:focus-visible{left:calc(50% - 90px)}
  .bar .glass{padding:0 18px}
 }
 @media(max-height:560px) and (min-aspect-ratio:51/50){
- .live .panel{padding-top:64px;padding-bottom:14px;gap:10px}
  .live .bar{padding-block:8px}
  html{font-size:16px}
  .glass{min-height:44px}
