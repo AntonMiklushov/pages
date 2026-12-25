@@ -13,7 +13,7 @@ Object.assign(SRC,{
   // The room of the game is the inside of a huge dodecahedron. Here every crystal has one of its own, and they open into
   // each other. A ray goes from room to room until it meets a wall; the wall is painted by the game itself.
   walls:[`${QUAD}uniform vec3 uRight,uUp,uBack;out vec3 vD;void main(){vD=uRight*aQ.x+uUp*aQ.y-uBack;gl_Position=vec4(aQ,0,1);}`,
-    `in vec3 vD;out vec4 o;${VIEW}${AIR}uniform vec3 uRoom[5];uniform float uSize;uniform sampler2D uPool;uniform vec4 uPoolAt;uniform vec3 uLampAt,uLampC;
+    `in vec3 vD;out vec4 o;${VIEW}${AIR}uniform vec3 uRoom[5];uniform float uSize;uniform sampler2D uPool;uniform vec4 uPoolAt;uniform float uPoolK;uniform vec3 uLampAt,uLampC;
     // The two walls of a room nearest to p, seen from its middle: how far along their normals, and the normals. The last three count from the other side.
     void nearest(vec3 p,out float m1,out float m2,out vec3 n1,out vec3 n2){const float a=.5257,b=.8507;p.yz*=rot(.5);vec3 u=vec3(a*p.y+b*p.z,a*p.x+b*p.y,b*p.x+a*p.z),v=vec3(-a*p.y+b*p.z,-a*p.x+b*p.y,b*p.x-a*p.z);m1=m2=0.;n1=n2=vec3(0);
       for(int i=0;i<6;i++){float x=i<3?u[i]:v[i-3],y=i<3?a:-a;int j=i%3;vec3 n=j==0?vec3(0,y,b):j==1?vec3(y,b,0):vec3(b,0,y);if(x<0.){x=-x;n=-n;}if(x>m1){m2=m1;n2=n1;m1=x;n1=n;}else if(x>m2){m2=x;n2=n;}}}
@@ -23,7 +23,7 @@ Object.assign(SRC,{
       // Where two walls meet there is a little less light: so flat colours become a space.
       float gap=(uSize-m2)/uSize;c*=1.-mix(.13,.34,uNight)*exp(-gap*7.)*(1.-k);c*=mix(1.04,1.7,uNight);
       // The light of the crystal at hand lies on the wall behind it, as on the tray of the game, and its shadow too.
-      vec3 q=w-uPoolAt.xyz;if(q.z<-1.){float s=uPoolAt.w/-q.z;vec2 p=q.xy*s/${SPAN}.+.5;float on=smoothstep(.5,.30,max(abs(p.x-.5),abs(p.y-.5)));vec4 L=(textureLod(uPool,p,.3)*.72+textureLod(uPool,p,3.)*.28)*on*min(1.,s*1.35);
+      vec3 q=w-uPoolAt.xyz;if(q.z<-1.){float s=uPoolAt.w/-q.z;vec2 p=q.xy*s/${SPAN}.+.5;float on=smoothstep(.5,.30,max(abs(p.x-.5),abs(p.y-.5)));vec4 L=(textureLod(uPool,p,.3)*.72+textureLod(uPool,p,3.)*.28)*on*min(1.,s*1.35)*uPoolK;
         c*=1.-mix(.22,.5,uNight)*(1.-exp(-L.a*2.));vec3 k=L.rgb*mix(2.2,1.7,uNight);float m=max(k.r,max(k.g,k.b));k*=(1.-exp(-m*1.4))/max(m,1e-3);
         // By day colour is taken out of the white, at night it is added to the dark.
         float g=max(k.r,max(k.g,k.b));c=mix(c*mix(vec3(1),(k+.02)/(g+.02),min(1.,g*1.35)*.78)+k*.20,c+k*.95,uNight);}
@@ -55,10 +55,10 @@ Object.assign(SRC,{
       o=vec4(airy(r,vW,uEye)*c.a,c.a)*uFade;}`],
   shard:[`${VIEW}in vec3 aP,aN,aI;uniform mat3 uM[32],uCard;uniform vec4 uC[32];uniform vec3 uAt;uniform float uD;out vec3 vX,vW;flat out vec3 vN,vCam;flat out ivec2 vI;
     void main(){vI=ivec2(aI.xy);vX=aP;vN=aN;vec4 C=uC[vI.x];vCam=(vec3(0,0,uD)-C.xyz)*uM[vI.x];vW=uCard*(uM[vI.x]*aP+C.xyz)+uAt;gl_Position=dot(aN,vCam)>aI.z?uVP*vec4(vW,1):vec4(2,2,2,1);}`,
-    SRC.shard[1].replaceAll('[16]','[32]').replace('in vec3 vX;','in vec3 vX,vW;').replace('uniform float uD;',`uniform float uD;${VIEW}${AIR}`)
+    SRC.shard[1].replaceAll('[16]','[32]').replace('in vec3 vX;','in vec3 vX,vW;').replace('uniform float uD;',`uniform float uD,uFade;${VIEW}${AIR}`)
       // Where the ray of a pixel disagrees with that of the pixel beside it, more of them are sent.
       .replace('for(int i=0;i<uTaps;i++){float h=(float(i)+.5)/float(uTaps);c+=shard(vX+dx*(h-.5)*.9+dy*(fract(float(i)*.618034+.5)-.5)*.9,edge);}','vec3 df;c=shard(vX,edge);df=fwidth(c);float n=1.;if(max(df.r,max(df.g,df.b))>.06){for(int i=0;i<uTaps;i++){float h=(float(i)+.5)/float(uTaps);c+=shard(vX+dx*(h-.5)+dy*(fract(float(i)*.618034+.25)-.5),edge);}n+=float(uTaps);}')
-      .replace('o=vec4(c/float(uTaps),1)*clamp(a,0.,1.);','c/=n;c*=1.+mix(1.5,.7,uNight)*smoothstep(.82,1.,min(c.r,min(c.g,c.b)));o=vec4(airy(c,vW,uEye),1)*clamp(a,0.,1.);')],
+      .replace('o=vec4(c/float(uTaps),1)*clamp(a,0.,1.);','c/=n;c*=1.+mix(1.5,.7,uNight)*smoothstep(.82,1.,min(c.r,min(c.g,c.b)));o=vec4(airy(c,vW,uEye),1)*clamp(a,0.,1.)*uFade;')],
   // Sunlight sent through the glass onto the wall, in nine colours, and where it would have come without the glass: the shadow.
   ...Object.fromEntries([['sun','fan'],['suns','fans']].map(([to,from])=>{
     const vs=SRC[from][0], cut=(s,a,b)=>{ if(s.split(a).length!==2) throw Error('the light of the game has changed: '+a); return s.replace(a,b); };
@@ -191,12 +191,13 @@ const deg=Math.PI/180;
 // the camera moves on; the prism comes together instead.
 const VIOLET=3, PRISM=3*NC, GLOSS=3*NC+7, ROOM=12.5, STAND=4;
 const plan=[[VIOLET,'tap',0,0,0,0],[0,'tap',5.2,-2.6,-17,.42],[1,'tap',-1.8,.8,-34,-.5],[2,'hold',4.4,-2.2,-51,.38],[4,'blows',-3.4,1.2,-67,-.42],[GLOSS,'tap',2.6,-1.6,-84,.30],[PRISM,'whole',0,.6,-101,0]];
-const stones=plan.map(([k,mode,x,y,z,face],i)=>({k,mode,i,face,at:[x,y,z],tip:[0,0,0,0,0],tv:[0,0,0,0,0],crack:0,was:0,t:0,hold:0,turn:{0:4.16,1:1.04,2:.52,3:5.2,4:.45,[GLOSS]:.59}[k]??0,nod:k===GLOSS?.2:0,way:0,own:{crack:0,t:0,to:0,back:0,mend:0,at:0},sim:null,shot:null,pics:null}));
+const stones=plan.map(([k,mode,x,y,z,face],i)=>({k,mode,i,face,at:[x,y,z],tip:[0,0,0,0,0],tv:[0,0,0,0,0],crack:0,was:0,t:0,hold:0,turn:{0:4.16,1:1.04,2:.52,3:5.2,4:.45,[GLOSS]:.59}[k]??0,nod:k===GLOSS?.2:0,clock:0,sway:1,spin:[0,0],way:0,own:{crack:0,t:0,to:0,back:0,mend:0,at:0},sim:null,shot:null,pics:null}));
 const chapters=all('main > section').map((el,i)=>({id:el.id,el,stone:stones[i],top:0,h:1}));
 const chapter=Object.fromEntries(chapters.map(c=>[c.id,c]));
 let W=1, H=1, d=1, pos=scrollY, wide=true, anew=true, moved=2;
 const at=c=>(pos-c.top)/c.h;
 function measureAll() {
+  const was=[W,H]+'';
   W=cv.clientWidth; H=cv.clientHeight;
   wide=W>H*1.02;
   d=Math.min(dpr(),2,Math.sqrt((TOUCH?2.2e6:2.6e6)/(W*H)));
@@ -205,16 +206,51 @@ function measureAll() {
   const last=chapters.at(-1);
   last.h=Math.max(1,root.scrollHeight-innerHeight-last.top);
   all('.rail a').forEach(a=>{ a.style.top=clamp(spot(chapter[a.hash.slice(1)])/Math.max(1,root.scrollHeight-innerHeight),0,1)*100+'%'; });
+  // Another size of the window is another place on the page.
+  if([W,H]+''!==was) { pos=wasAt=scrollY; speed=0; trip=null; }
   anew=true; moved=2;
 }
 const spot=c=>c.top+c.h*(c===chapters[0]?0:c===chapters.at(-1)?1:.09);
-const go=(id,how=still?'instant':'smooth')=>scrollTo({top:spot(chapter[id]),behavior:how});
+// The eye follows the scroll at a pace of its own: never faster than PACE screens a second, setting off and stopping gently.
+// What is scrolled beyond LEAD screens ahead of it is not kept, and whoever turns back is followed at once.
+const PACE=1.15, LEAD=.9;
+let speed=0, trip=null, wasAt=scrollY, touched=false;
+const place=y=>{ scrollTo({top:y,behavior:'instant'}); wasAt=scrollY; };
+function follow(dt) {
+  // Before the visitor has touched anything it is the browser that scrolls: it brings back the place of the last visit.
+  if(still||!touched&&!trip) { trip=null; speed=0; return pos=wasAt=scrollY; }
+  let goal=trip?trip.to:scrollY, most=PACE*H;
+  if(trip) most=Math.max(most,trip.pace);
+  else {
+    const step=goal-wasAt;
+    if(Math.abs(step)>1&&step*(goal-pos)<0&&Math.abs(goal-pos)>H*.05) place(goal=pos+step);
+    else if(Math.abs(goal-pos)>H*LEAD) place(goal=pos+Math.sign(goal-pos)*H*LEAD);
+    wasAt=scrollY;
+  }
+  speed+=(clamp((goal-pos)*6,-most,most)-speed)*(1-Math.exp(-dt*(trip?5:14)));
+  pos+=speed*dt;
+  if(Math.abs(goal-pos)<.3&&Math.abs(speed)<H*.02) { pos=goal; speed=0; if(trip) { trip=null; place(pos); } }
+  if(trip) place(pos);
+  return goal;
+}
+const last_=()=>root.scrollHeight-innerHeight;
+// A link leads there along the way, a long one faster.
+const travel=y=>{ const to=clamp(Math.round(y),0,last_()); trip={to,pace:Math.abs(to-pos)/6}; moved=2; };
+const jump=y=>{ trip=null; place(y); pos=scrollY; speed=0; anew=true; moved=2; };
+const go=(id,how=still?'instant':'smooth')=>(how==='instant'?jump:travel)(spot(chapter[id]));
+for(const e of ['wheel','touchstart','pointerdown']) addEventListener(e,()=>{ trip=null; touched=true; },{passive:true,capture:true});
+addEventListener('keydown',e=>{
+  touched=true;
+  if(still||e.ctrlKey||e.metaKey||e.altKey||(e.key!=='Home'&&e.key!=='End')) { if(!['Tab','Enter',' ','Shift'].includes(e.key)) trip=null; return; }
+  e.preventDefault();
+  travel(e.key==='Home'?0:last_());
+});
 // The crystal hangs low in its room. The places are chosen so that nowhere on the way a wall shows as a thin strip between two
 // others. One more room lies behind the visitor.
 const rooms=[[0,3.6,20],[1.8,3.29,4.34],[2.67,1.03,-12.29],[-2.53,3.56,-32.21],[6.55,1.57,-46.95],[-4.9,4.33,-64.2],[2.91,2.19,-82.65],[.12,2.91,-98.83]];
 
 /* ---------- crystals ---------- */
-const spin=[0,0], vel=[0,0];
+const vel=[0,0];
 // What the picture costs: `quality` is its sharpness, `fine` is 2 with a lens and all, 1 without the lens, 0 the plainest.
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 let quality=TOUCH?.9:1, fine=TOUCH?1:2, held$=null, mouse=[-1e4,-1e4], mouseAt=-99, BROKEN=null, active=stones[0];
@@ -231,33 +267,42 @@ function vaoOf(B) {
   gl.bindVertexArray(null);
   return B;
 }
+// Every crystal has a clock of its own, which stands while it is broken: so it goes on from the very pose in which it stopped.
+const turnBy=(i,x)=>{ const s=active; if(s.crack<=0&&s.t<=0) { s.spin[i]+=x; s.spin[1]=clamp(s.spin[1],-1.1,1.1); } };
 function lie(s) {
-  const b=BODY[s.k], w=look.idle, i=s.i+1, [a,c]=[0,1].map(j=>s.tip[j]+(s===active?spin[1-j]:0));
-  if(s.k===PRISM) return euler(a+Math.sin(T*.7)*.03*w,c+s.face+T*.10*w+s.turn,0);
+  const b=BODY[s.k], w=look.idle, i=s.i+1, [a,c]=[0,1].map(j=>s.tip[j]+s.spin[1-j]);
+  if(s.k===PRISM) return euler(a+Math.sin(s.clock*.7)*.03*w,c+s.face+s.clock*.10*w+s.turn,0);
   // The brilliant hardly sways: its fan of colours must hold together.
   const k=s.k===GLOSS?.2:1;
-  return mul(euler(a,c+s.face,0),euler(b.rot[0]+s.nod+Math.sin(i*2.4+T*.55*w)*.10*k,b.rot[1]+Math.sin(i*1.7+T*.42*w)*.30*k+s.turn,b.rot[2]));
+  return mul(euler(a,c+s.face,0),euler(b.rot[0]+s.nod+Math.sin(i*2.4+s.clock*.55*w)*.10*k,b.rot[1]+Math.sin(i*1.7+s.clock*.42*w)*.30*k+s.turn,b.rot[2]));
 }
-const bob=s=>add(s.at,[0,Math.sin(T*.8+s.i)*.05*look.idle*(s.t>0||s.crack>0?0:1),0]);
+const bob=s=>add(s.at,[0,Math.sin(s.clock*.8+s.i)*.05*look.idle*s.sway,0]);
 // What the eye sees of a crystal: the card stands at its middle, square to the line of sight.
 function cardOf(C) { const w=sub(cam.eye,C), l=len(w), z=w.map(x=>x/l), x=nrm(cross([0,1,0],z)); return {Q:[...x,...cross(z,x),...z],l}; }
 // By night the glass is lit less; the red of the tetrahedron, the darkest colour here, keeps more of its light.
 const inkOf=b=>b===BODY[0]?inks(b.rgb,b.low,mix(.3,1.0,night),night*.62):inks(b.rgb,b.low,mix(.3,.4,night),night);
+// So far off a crystal is gone in the haze; it comes out of it little by little.
+const GONE=50, seen=s=>1-ss(40,GONE,len(sub(s.at,cam.eye)));
 const pics=()=>({one:pic(),atlas:pic(true)});
 // A picture takes two passes: a quick one, and one that refines it where facets meet. They fall on two frames,
-// and the last finished picture stands in the room meanwhile; it turns so slowly that nobody can tell.
+// and the last finished picture stands in the room meanwhile; it turns so slowly that nobody can tell. On the way, or while
+// it cracks, they are made in one frame: else it would go at half the beat of all the rest.
+const hurry=s=>s===active&&(Math.abs(speed)>H*.02||s.crack>0||held$!=null);
+// The cracked crystal turns into its shards while they have hardly parted: its picture fades over them.
+const SWAP=.13;
 function shoot(s) {
-  if(s.t>0) { s.shot=s.half=null; return; }
-  if(s.half) { const h=s.half; s.half=null; if(!anew) { pass(s,h,1); return; } }
-  // Those farther off are small: their picture is renewed now and then.
-  if(s!==active&&s.shot&&(frames+s.i*2)%10&&!anew) return;
+  if(s.t>=SWAP) { s.shot=s.half=null; return; }
+  if(s.half) { const h=s.half; s.half=null; if(!anew&&!hurry(s)) { pass(s,h,1); return; } }
   const b=ready3(BODY[s.k]), glassy=s.k===PRISM, C=bob(s), {Q,l}=cardOf(C), u=cam.u/l, x=s.crack, B=x>0?cutFor(s):null, crack=!!B&&!intact(B,x)&&built_(['crack']);
-  if(l<1.7 || l>46 || dot(sub(C,cam.eye),cam.R.slice(6))>-.5) { s.shot=null; return; }
+  if(l<1.7 || l>GONE || dot(sub(C,cam.eye),cam.R.slice(6))>-.5) { s.shot=null; return; }
+  // One that is not at hand is painted anew only when it is seen from another side than before, or now and then.
+  const R=mul(trans(Q),s.R);
+  if(s!==active&&s.shot&&!anew&&(frames+s.i*2)%12&&Math.abs(s.shot.l/l-1)<.02&&R.every((v,i)=>Math.abs(v-s.shot.R[i])<.006)) return;
   // The card is as wide as the crystal looks from here, whichever way it is turned.
   const r=glassy?1.31:1.08, reach=1.02*r/Math.sqrt(1-(r/l)**2), n=8*Math.round(clamp(reach*2*u*quality,24,Math.min(1500,cv.height*1.5))/8);
-  const h={b,glassy,C,Q,l,x,B,crack,reach,n,T,step:still||n<(fine>1?300:120)?1:2,taps:still?8:(fine>1?5:fine?4:3)+(crack&&fine?2:0),R:mul(trans(Q),s.R)};
+  const h={b,glassy,C,Q,l,x,B,crack,reach,n,T,step:still||n<(fine>1?300:120)?1:2,taps:still?8:(fine>1?5:fine?4:3)+(crack&&fine?2:0),R};
   pass(s,h,0);
-  if(s.shot&&!anew&&!still) s.half=h; else pass(s,h,1);
+  if(s.shot&&!anew&&!still&&!hurry(s)) s.half=h; else pass(s,h,1);
 }
 function pass(s,h,second) {
   const {b,glassy,B,crack,reach,n}=h, z=glassy?1:b.z, c1=crack?z:1, P=s.pics??=pics(), size=128*Math.ceil(n/128), o=second?P.atlas:P.one, c=second?1:h.step, A=size>o.w||size<o.w*.4?size:o.w;
@@ -274,7 +319,7 @@ function pass(s,h,second) {
   if(second) P.one.tex(0);
   set({uPut:[0,0,n/c,n/c],uTurn:h.R,uDisc:2});
   discs();
-  if(second) { P.atlas.mip(); s.shot={C:h.C,Q:h.Q,reach,uv:n/A}; }
+  if(second) { P.atlas.mip(); s.shot={C:h.C,Q:h.Q,R:h.R,l:h.l,reach,uv:n/A}; }
 }
 // In a flight the shards part before the eye, so that none of them ever covers the screen.
 function aside(s,o,i) {
@@ -283,20 +328,23 @@ function aside(s,o,i) {
   return side.map(x=>x/L*(Math.hypot(L,room)-L));
 }
 function drawCrystal(s) {
-  if(s.shot) {
-    const {C,Q,reach,uv}=s.shot;
-    s.pics.atlas.tex(0);
-    use('card',{...air(),uTex:0,uAt:C,uX:Q.slice(0,3).map(x=>x*reach),uY:Q.slice(3,6).map(x=>x*reach),uUv:[uv,uv],uFade:1});
-    rect();
-  } else if(s.t>0 && built_(['shard']) && dot(sub(s.at,cam.eye),cam.R.slice(6))<2.5) {
+  if(s.t>0 && built_(['shard']) && dot(sub(s.at,cam.eye),cam.R.slice(6))<2.5) {
     const b=BODY[s.k], glassy=s.k===PRISM, B=cutFor(s), {Q,l}=cardOf(s.at), Qt=trans(Q), F=s.sim.pose(s.t), M=F.map(f=>mul(Qt,f.R)), at=F.map((f,i)=>app(Qt,add(f.o,aside(s,f.o,i)))), z=glassy?1:b.z;
     const glass=glassy?[.86,.95,.98].map((c,i)=>mix(c,[.16,.38,.44][i],night)):0, ink=glassy?inks(glass,lowOf(glass),mix(.5,.35,night),0):inkOf(b);
     lights[glassy?1:0].tex(1);
-    use('shard',{...air(),...ink,...cellsOf(B),uLight:1,uGap:6,uLamps:7,uTaps:fine>1?6:fine?3:1,uM:M.flat(),uC:at.flatMap((o,i)=>[...sub(o,app(M[i],B.cells[i].c)),1]),uCard:Q,uAt:s.at,uD:l,uDen:glassy?.5:b.den/z,uClear:look.clear*(b.calm||1),uReal:0});
+    use('shard',{...air(),...ink,...cellsOf(B),uLight:1,uGap:6,uLamps:7,uTaps:fine>1?6:fine?3:1,uM:M.flat(),uC:at.flatMap((o,i)=>[...sub(o,app(M[i],B.cells[i].c)),1]),uCard:Q,uAt:s.at,uD:l,uDen:glassy?.5:b.den/z,uClear:look.clear*(b.calm||1),uReal:0,uFade:seen(s)});
     lights[2].tex(7);
     gl.bindVertexArray(B.vao);
     for(const i of at.map((_,i)=>i).sort((i,j)=>at[i][2]-at[j][2])) gl.drawArrays(gl.TRIANGLES,...B.run[i]);
     gl.bindVertexArray(null);
+  }
+  if(s.shot) {
+    const {C,Q,reach,uv}=s.shot;
+    if(s.t>0) gl.disable(gl.DEPTH_TEST);
+    s.pics.atlas.tex(0);
+    use('card',{...air(),uTex:0,uAt:C,uX:Q.slice(0,3).map(x=>x*reach),uY:Q.slice(3,6).map(x=>x*reach),uUv:[uv,uv],uFade:seen(s)*(1-ss(0,SWAP,s.t))});
+    rect();
+    gl.enable(gl.DEPTH_TEST);
   }
 }
 const air=()=>({uVP:cam.VP,uEye:cam.eye,uFog:.0125});
@@ -373,12 +421,15 @@ function handed(s,dt) {
 }
 function live(s,dt,scrub) {
   ready3(BODY[s.k]); // here, not while the picture is being drawn: it draws charts of its own
+  const whole=s.crack<=0&&s.t<=0;
+  if(whole) s.clock+=dt;
+  s.sway=ease(s.sway,whole?1:0,dt*(whole?1.5:7));
   const p=project(s.at), r=cam.u/d/Math.max(.5,len(sub(cam.eye,s.at))), x=(mouse[0]-p[0])/r, y=(p[1]-mouse[1])/r, f=Math.exp(-(x*x+y*y)*.5)*(T-mouseAt<3);
   s.on=[p[0],p[1],r];
   if(s.crack<=0) spring(s,[-y*f*.3-(s.jolt?.[1]||0),x*f*.3+(s.jolt?.[0]||0),0,0,0],dt);
   if(s.jolt) { s.jolt=s.jolt.map(v=>v*Math.exp(-dt*9)); if(Math.abs(s.jolt[0])+Math.abs(s.jolt[1])<.01) s.jolt=null; }
   // From the first crack on the crystal hangs still: its shards must fly out of the very place where it was.
-  if(s.crack<=0&&s.t<=0||!s.R) s.R=lie(s);
+  if(whole||!s.R) s.R=lie(s);
   handed(s,dt);
   const o=s.own, before=s.t;
   s.crack=Math.max(o.crack,scrub[0]);
@@ -512,7 +563,7 @@ function fly() {
   const A=stand(i,n?q/(1-room*.55):q), t=n?ss(1-room*.8,1,q):0;
   let eye=A.eye, eyeTo=A.look;
   if(t>0) {
-    const B=stand(i+1,0), S=stones[i], broken=S.t>0, side=B.look[0]>=S.at[0]?1:-1, near=Math.exp(-(((mix(A.eye[2],B.eye[2],t)-S.at[2])/3.6)**2));
+    const B=stand(i+1,0), S=stones[i], broken=S.t>0, side=B.look[0]>=S.at[0]?1:-1, near=ss(0,.30,t)*Math.exp(-(((mix(A.eye[2],B.eye[2],t)-S.at[2])/3.6)**2));
     // Past a whole crystal on the side of the next one, but right through the cloud of a broken one.
     eye=blend(A.eye,B.eye,t);
     const off=eye[0]-S.at[0], want=side*(broken?.35:2.5);
@@ -544,7 +595,7 @@ function scrub(s) {
 
 /* ---------- the frame ---------- */
 const scene=sheet(false,true), clean=sheet(true), behind=sheet(), lens=sheet(), glow=[...Array(5)].map(()=>sheet(false,false,true)), mist=pic(true), poolMap=sheet(true);
-let opening=1, prepared=false, lit=null, baking=3, frames=0, rush=0, lastPos=pos, poolKey='', focusStone=null;
+let opening=1, prepared=false, lit=null, baking=3, frames=0, rush=0, poolKey='', focusStone=null, glowing=1;
 const dark=()=>root.dataset.night!==undefined, now$=()=>dark()?22.5:clock();
 // The light is that of the visitor's own hour; for the ray night falls, and the prism has a sunrise.
 function hourNow() { const h=now$(), ray=chapters.at(-2), end=chapters.at(-1); return h+((23-h)%24+24)%24*ss(-.35,.06,at(ray))+8.3*ss(.0,.72,at(end)); }
@@ -574,38 +625,40 @@ let GLOW=null;
 const breakUpBrilliant=()=>{ const b=ready3(BODY[GLOSS]), k=b.z*b.big; return breakUp(b.p.map(([x,y,z,h])=>[x,y,z,h*k]),[0,1,0],[[0,.1,0],[.3,-.4,.2]],random(3),false,.02); };
 function walls() {
   const s=focusStone||active, c=s.k>=PRISM?[.75,.9,1]:BODY[s.k].rgb, k=1/cam.f, i=clamp(rooms.findLastIndex(r=>cam.eye[2]<r[2]+ROOM),1,rooms.length-1), near=[-1,0,1,2,3].map(j=>rooms[clamp(i-1+j,0,rooms.length-1)]);
-  use('walls',{...air(),uRight:cam.R.slice(0,3).map(x=>x*k*cv.width/cv.height),uUp:cam.R.slice(3,6).map(x=>x*k),uBack:cam.R.slice(6),uRoom:near.flat(),uHere:near.flatMap(r=>{ const a=.5257, b=.8507, [x,y0,z0]=sub(cam.eye,r), c=Math.cos(.5), n=Math.sin(.5), y=y0*c+z0*n, z=z0*c-y0*n; return [a*y+b*z,a*x+b*y,b*x+a*z,-a*y+b*z,-a*x+b*y,b*x-a*z]; }),uSize:ROOM,uPool:10,uPoolAt:[...s.at,STAND],uLampAt:s.at,uLampC:c.map(x=>x*mix(.10,.72,night))});
+  use('walls',{...air(),uRight:cam.R.slice(0,3).map(x=>x*k*cv.width/cv.height),uUp:cam.R.slice(3,6).map(x=>x*k),uBack:cam.R.slice(6),uRoom:near.flat(),uHere:near.flatMap(r=>{ const a=.5257, b=.8507, [x,y0,z0]=sub(cam.eye,r), c=Math.cos(.5), n=Math.sin(.5), y=y0*c+z0*n, z=z0*c-y0*n; return [a*y+b*z,a*x+b*y,b*x+a*z,-a*y+b*z,-a*x+b*y,b*x-a*z]; }),uSize:ROOM,uPool:10,uPoolAt:[...s.at,STAND],uPoolK:glowing,uLampAt:s.at,uLampC:c.map(x=>x*glowing*mix(.10,.72,night))});
   rect();
 }
 function paint(dt) {
   T+=dt; frames++;
   // It waits, still far off, until the rest of the work is done: whatever stumbles then, nobody sees.
   if(opening<1&&(prepared||scrollY>H*.2)) opening=scrollY>H*.5?1:Math.min(1,opening+dt/3.0);
-  const goal=scrollY;
-  pos=still||Math.abs(goal-pos)>H*7?goal:Math.abs(goal-pos)<.3?goal:mix(pos,goal,1-Math.exp(-dt*(TOUCH?13:7)));
-  rush=mix(rush,still?0:clamp(Math.abs(pos-lastPos)/H/Math.max(dt,.004)*.75,0,1),1-Math.exp(-dt*6));
-  lastPos=pos;
-  for(const i of [0,1]) { lean[i]=ease(lean[i],still?0:leanTo[i],dt*2.4); tilt[i]+=(hand[i]-tilt[i])*(1-Math.exp(-dt*14)); if(held$==null) { spin[i]+=vel[i]*dt*60; vel[i]*=Math.exp(-dt*2.4); if(Math.abs(vel[i])<2e-4) vel[i]=0; } }
-  if(held$==null) spin[1]*=Math.exp(-dt*.8);
+  const goal=follow(dt);
+  rush=mix(rush,still?0:clamp(Math.abs(speed)/H*.4,0,1),1-Math.exp(-dt*6));
+  for(const i of [0,1]) { lean[i]=ease(lean[i],still?0:leanTo[i],dt*2.4); tilt[i]+=(hand[i]-tilt[i])*(1-Math.exp(-dt*14)); if(held$==null) { turnBy(i,vel[i]*dt*60); vel[i]*=Math.exp(-dt*2.4); if(Math.abs(vel[i])<2e-4) vel[i]=0; } }
+  if(held$==null) for(const s of stones) if(s.crack<=0&&s.t<=0) s.spin[1]*=Math.exp(-dt*.8);
   const h=hourNow()%24;
   if(Math.abs(h-sky.hour)>1/60) setSky(h);
   shared={uNight:night,uDusk:sky.dusk,uSun:sky.dir,uWin:sky.win,uSunC:sky.col,uLook:[look.ior,look.disp,look.dens],uR0:((look.ior-1)/(look.ior+1))**2,uN2:look.ior**2,uW0:Math.sqrt(look.ior**2-1),uTime:T,uVn:4};
-  // The light the glass gathers is painted anew when the hour has moved on; one of its three pictures in a frame.
+  // The light the glass gathers is painted anew when the hour has moved on: one of its three pictures in a frame, or all of them while the hour runs with the scroll.
   const bake=i=>{ use('light',{uStars:look.stars,uReal:[0,.45,-1][i]}); lights[i].draw(); };
   if(lit===null) { gaps.size(256,256); into(gaps); use('thin'); rect(); [0,1,2].forEach(bake); lit=sky.hour; }
-  else if(baking<3) bake(baking++);
-  else if(Math.abs(lit-sky.hour)>(pos===goal?1/60:.6)) { lit=sky.hour; baking=0; }
+  else {
+    if(baking>=3&&Math.abs(lit-sky.hour)>1/60) { lit=sky.hour; baking=0; }
+    for(let n=pos===goal?1:3;n--&&baking<3;) bake(baking++);
+  }
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D,vnTex);
   lights[2].tex(7); gaps.tex(6);
   panels();
   fly();
-  const near=stones.filter(s=>Math.abs(s.at[2]-active.at[2])<37);
+  const near=stones.filter(s=>s===active||s===focusStone||len(sub(s.at,cam.eye))<GONE);
   for(const s of near) live(s,dt,scrub(s));
   gl.disable(gl.DEPTH_TEST);
   for(const s of near) shoot(s);
-  // Which wall is lit: the one behind the active crystal, and only when it has moved.
-  const key=[active.i,sky.hour,active.crack.toFixed(3),active.t.toFixed(3),active.R?.map(x=>x.toFixed(2))]+'';
-  if(key!==poolKey&&(anew||focusStone!==active||frames%(active.crack>0||active.t>0?2:4)===0)) { if(castLight(active)) poolKey=key; }
+  // Which wall is lit: the one behind the active crystal. From crystal to crystal the light goes out and comes up again.
+  const leaves=focusStone&&focusStone!==active;
+  glowing=anew||still?1:clamp(glowing+dt*(leaves?-4.5:3),0,1);
+  const lamp=leaves&&glowing>0&&!anew&&!still?focusStone:active, key=[lamp.i,sky.hour,lamp.crack.toFixed(4),lamp.t.toFixed(4),lamp.R?.map(x=>x.toFixed(4))]+'';
+  if(key!==poolKey&&(anew||focusStone!==lamp||lamp.crack>0||pos!==goal||frames%2===0)) { if(castLight(lamp)) poolKey=key; }
   poolMap.w&&poolMap.tex(10);
 
   const w=Math.round(cv.width*quality), v=Math.round(cv.height*quality), order=near.sort((a,b)=>len(sub(b.at,cam.eye))-len(sub(a.at,cam.eye)));
@@ -706,8 +759,7 @@ addEventListener('pointermove',e=>{
   if(held$===null) area.style.cursor=under(...mouse)?'grab':'';
   if(held$!==e.pointerId||stones.some(s=>s.hold)) return;
   const k=e.pointerType==='mouse'?[1,1]:[1,0];
-  [0,1].forEach(i=>{ vel[i]=(mouse[i]-swipe.last[i])/Math.min(W,H)*2.6*k[i]; spin[i]+=vel[i]; });
-  spin[1]=clamp(spin[1],-1.1,1.1);
+  [0,1].forEach(i=>{ vel[i]=(mouse[i]-swipe.last[i])/Math.min(W,H)*2.6*k[i]; turnBy(i,vel[i]); });
   swipe.last=mouse;
 },{passive:true});
 area.addEventListener('pointerdown',e=>{
@@ -747,7 +799,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusin',e=>{ const c=e.target.closest('main > section'); if(c&&root.dataset.at!==c.id&&e.target.matches(':focus-visible')) go(c.id,'instant'); });
 {
-  const rail=one$('.rail'), slide=e=>scrollTo({top:clamp((e.clientY-rail.getBoundingClientRect().y)/rail.clientHeight,0,1)*(root.scrollHeight-innerHeight),behavior:'instant'});
+  const rail=one$('.rail'), slide=e=>(still?jump:travel)(clamp((e.clientY-rail.getBoundingClientRect().y)/rail.clientHeight,0,1)*last_());
   let on=false;
   rail.onpointerdown=e=>{ if(e.target.closest('a')) return; on=true; rail.setPointerCapture(e.pointerId); slide(e); };
   rail.onpointermove=e=>{ if(on) slide(e); };
@@ -757,19 +809,19 @@ document.addEventListener('focusin',e=>{ const c=e.target.closest('main > sectio
 /* ---------- start ---------- */
 const FIRST=['chart','scar','light','thin','walls','card','stone','copy','half','even','lens','spill','film','dust','glass','sun'], REST=['crack','shard','suns','beam'], jobs=[];
 let last=0, calm=0, before=null, stuck=false, roof=9, roofAt=-99, patience=15, hush=0;
-const times=[], LATER=26;
+const times=[], began=performance.now();
 let warm=false;
 // Work that can wait is done when the page rests, one piece at a time.
 function work(raw) {
-  // Before the first flight all of it is done that the first two crystals need.
+  // All of it is done before the first flight, while the eye still hovers far off: later every piece of it would be a stumble.
   if(!prepared) {
     const ready=built([...FIRST,...REST]), t=performance.now();
     if(ready&&!warm) { REST.forEach(program); warm=true; }
-    while(jobs.length&&performance.now()-t<24) jobs.shift()();
-    if(ready&&jobs.length<LATER||opening===1||T>2.6) prepared=true;
+    while(jobs.length&&performance.now()-t<30) jobs.shift()();
+    if(ready&&!jobs.length||t-began>5000) prepared=true;
     return true;
   }
-  if(!jobs.length||rush>.03||raw>.05||frames%4||stones.some(s=>s.hold||s.own.to&&s.own.t<=0)) return false;
+  if(!jobs.length||rush>.03||raw>.05||frames%30||stones.some(s=>s.hold||s.own.to&&s.own.t<=0)) return false;
   jobs.shift()();
   return true;
 }
@@ -816,7 +868,7 @@ function start() {
   started=true;
   const id=location.hash.slice(1);
   if(chapter[id]&&!scrollY) go(id,'instant');
-  pos=lastPos=scrollY;
+  pos=wasAt=scrollY;
   if(!still&&scrollY<H*.2) opening=0;
   aimCamera(1);
   load(REST);
