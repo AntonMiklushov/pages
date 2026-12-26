@@ -226,36 +226,40 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 .flow svg:active{cursor:grabbing}
 /* a far sheet with a printed raster; it moves less than the graph and so looks deep */
 .flow-stage::before{content:"";position:absolute;inset:-30px;translate:var(--dx,0) var(--dy,0);
-      background:radial-gradient(#f2b78c 1px,#0000 1.35px) 0 0/15px 15px;opacity:.3;
+      background:radial-gradient(circle,#f2b78c 1.3px,#0000 1.8px) 0 0/10px 10px;opacity:.2;
       -webkit-mask:radial-gradient(closest-side,#000,#0000);mask:radial-gradient(closest-side,#000,#0000)}
 .flow svg{position:relative}
 .flow .link path{fill:none;pointer-events:none}
-.flow .link{color:#94897d}
+.flow .link{color:var(--rest)}
 .flow .mutual{color:var(--cool)}
 .flow .link.from:not(.mutual){color:#8fd0bd}
 .flow .link.to:not(.mutual){color:#f79a66}
-.flow .edge{stroke:#0d0c0f}
-.flow .link .cap{fill:#0d0c0f;stroke:#0d0c0f;stroke-width:7;stroke-linejoin:round}
-.flow .wire{stroke:currentColor}
-.flow .link .tip{fill:currentColor}
+.flow .cast{fill:#000;fill-opacity:.34;pointer-events:none}
+.flow .cast.near{fill-opacity:.3}
+@media(max-width:560px){.flow .cast{fill-opacity:.24}}
+.flow .link :is(.lit,.tip){fill:currentColor}
+.flow .link .shade{fill:color-mix(in srgb,currentColor 89%,#1a100a)}
 .flow .side{position:absolute;top:.8rem;font:italic 600 1.25rem/1.1 var(--text,inherit);pointer-events:none}
 .flow .side.from{left:1.1rem;color:#8fd0bd}
 .flow .side.to{right:1.1rem;color:#f79a66}
 @media(max-width:560px){.flow .side{top:.5rem;font-size:1.05rem}}
 .flow aside h4.from,.flow aside h4.to{border-top:5px solid #1f6b5c;color:#1f6b5c}
 .flow aside h4.to{border-color:#ad4114;color:#ad4114}
-.flow .beads{stroke:#fff3e4;stroke-linecap:round;stroke-dasharray:0 26;animation:flow 1.1s linear infinite}
-.flow .link:not(.near) .beads,.flow .mutual .beads{display:none}
 .flow .node,.flow .name,.flow .hit{cursor:pointer;outline:0}
 .flow .hit{fill:transparent}
-.flow .disc{stroke-width:2.5}
+.flow .disc{stroke-width:2}
+@media(max-width:560px){.flow .disc{stroke-width:1.2}}
 .flow :is(.disc,.halo,.plate){vector-effect:non-scaling-stroke}
 .flow .shadow{pointer-events:none}
 .flow .initials{font-family:var(--text,Georgia,serif);font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .flow .node image,.flow .tags,.flow .veil{pointer-events:none}
-.flow .veil{fill:#0d0c0f}
+.flow .veil{fill:#120e0c}
+.flow .cut{fill:#e9dcc4}
+.flow .card{fill:#8a755c}
+.flow .contact{fill:#000;fill-opacity:.6}
 .flow .moving .name{filter:none}
-.flow .plate{stroke:#0d0c0f;stroke-width:1.5}
+.flow .plate{stroke:#eadfc8;stroke-width:1}
+.flow .drop{fill:#000;fill-opacity:.7}
 .flow .halo{display:none;fill:none;stroke:#f2b78c;stroke-width:1.2}
 .flow .hub .halo{display:inline}
 .flow .from .disc{stroke:#8fd0bd}
@@ -267,10 +271,7 @@ main.report-v3{max-width:1400px;column-gap:1.25rem;padding-bottom:6rem}
 /* a shadow, not a dark outline: tools that repaint pages turn dark outlines white and drown the letters */
 .flow .name{filter:drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1.5px #0d0c0f) drop-shadow(0 0 1px #0d0c0f)}
 .flow .name.hide{pointer-events:none}
-@keyframes flow{to{stroke-dashoffset:-26}}
 .flow .gliding svg{overflow:visible;transform-origin:0 0;will-change:transform}
-.gone .beads{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.flow .beads{animation:none}}
 .flow button{border:0;background:var(--raised);color:var(--ink)}
 .flow button:hover:not(:disabled){background:#38333a}
 .flow aside{overflow:auto;padding:1.3rem 1.2rem;background:var(--raised)}
@@ -344,7 +345,9 @@ main.report-v3{display:block;max-width:none;padding:0;overflow-x:clip}
 .band.flowband{padding-bottom:0}
 .flow{grid-template-columns:minmax(0,1fr) 23rem;height:min(88vh,880px);border-block:1px solid var(--yellow);overflow:clip;
       background:linear-gradient(90deg,#0d0c0f calc(100% - 23rem),var(--sheet) 0)}
-.flow-stage{background:radial-gradient(75% 75% at 50% 45%,#2b201c,#0d0c0f)}
+.flow-stage{background:radial-gradient(72% 70% at 50% 45%,#0000 30%,#090706d9 78%,#060505 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .87 0 0 0 0 .74 .115 0 0 0 -.04'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"),
+  #32261f}
 .flow .label{font-weight:600}
 .flow aside{align-self:start;position:sticky;top:0;max-height:100vh;background:var(--sheet);color:var(--press);padding:1.4rem 1.5rem}
 .flow aside :is(p,h4:not([class])){color:var(--press)}
@@ -390,7 +393,7 @@ main.report-v3{display:block;max-width:none;padding:0;overflow-x:clip}
   .flow{grid-template-columns:minmax(0,1fr) 18rem;height:900px;
         background:linear-gradient(90deg,#0d0c0f calc(100% - 18rem),var(--sheet) 0)}
 }
-@media(max-width:800px){.flow{height:auto;overflow:visible;background:var(--sheet)}.flow aside{position:static;max-height:none}.flow-stage{height:clamp(400px,142vw,calc(100svh - 9rem))}.flow.picked aside{border-top:1px solid var(--press)}}
+@media(max-width:800px){.flow{height:auto;overflow:visible;background:var(--sheet)}.flow aside{position:static;max-height:none}.flow-stage{height:min(260vw,max(255vw,936px),1000px)}.flow.picked aside{border-top:1px solid var(--press)}}
 .flow.offline{display:block;height:auto;min-height:0}
 .flow.offline .flow-stage{display:none}
 @media(max-width:660px){
@@ -597,30 +600,43 @@ else {
   const tag = (n, r) => pictures && n.percent ? Math.max(8.5, Math.min(15, r * .36)) : 0;  // its letter size
   const sink = (n, r) => Math.max(0, .62 * tag(n, r) - .3 * r);  // how far it hangs below the edge, or it would hide a small picture
   links.forEach(l => { nodes[l.source].near.add(l.target); nodes[l.target].near.add(l.source); });
-  const paper = '#0d0c0f';
+  const paper = '#120e0c';
   const tone = share => share === null ? ['#44505f', '#fff'] : share >= .5 ? ['#f9d0ac', '#121114']
     : share >= .3 ? ['#cc9068', '#121114'] : share >= .1 ? ['#805942', '#fff'] : ['#4d3d35', '#fff'];
 
   // Depth: 0 is far, 1 is near. Channels that others follow lie nearer: larger, brighter, above the rest.
   const heavy = n => n.taken / most + n.near.size / 11;
-  [...nodes].sort((a, b) => heavy(a) - heavy(b)).forEach((n, i) => { n.deep = i / Math.max(1, nodes.length - 1); });
+  [...nodes].sort((a, b) => heavy(a) - heavy(b)).forEach((n, i) => {  // three planes: far, middle, the nine leaders
+    const far = Math.round(nodes.length * .42), near = nodes.length - 9;
+    n.deep = i >= near ? .9 + .1 * (i - near) / 8 : i >= far ? .52 + .12 * (i - far) / (near - far) : .08 + .14 * i / far;
+  });
   nodes.forEach(n => { n.faded = d3.interpolateRgb(tone(n.share)[0], paper); });
-  // A phone pays for every repaint of the whole graph: there it does not sway, and it is still when nobody touches it.
+  // Colour goes with depth: the background is printed in one ink, from dark brown to newsprint cream. `ink` is how much of
+  // a channel the one-ink copy covers: partly, so that the colours can still be seen.
+  const plane = n => n.deep > .8 ? 'near' : n.deep > .4 ? 'middle' : 'far', wash = {near: 0, middle: .35, far: .7};
+  const ramp = d3.piecewise(d3.interpolateRgb, ['#1a1614', '#81766b', '#f1e9d6']);
+  const lum = colour => { const c = d3.rgb(colour); return (.299 * c.r + .587 * c.g + .114 * c.b) / 255; };
+  const inked = (colour, ink) => d3.interpolateRgb(colour, ramp(lum(colour)))(Math.min(1, 1.3 * ink));
+  // A phone pays for every repaint of the whole graph: it is still when nobody touches it.
   const touch = matchMedia('(pointer:coarse)').matches;
   const stage = svgEl.parentElement, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const pen = document.createElement('canvas').getContext('2d');  // measures the names
   const sides = ['Вышло раньше', 'Вышло позже'].map((text, i) => Object.assign(make('div', text), {className: i ? 'side to' : 'side from', hidden: true}));
   stage.append(...sides);
-  let wide = 0, tall = 0, small = false, quick = false, view = d3.zoomIdentity, picked = null, over = null, homes = true, polite = true, early = new Set(), ring = [0, 0, 0, 0], thorough = false, plan = null;
+  let wide = 0, tall = 0, small = false, quick = false, view = d3.zoomIdentity, picked = null, over = null, homes = true, polite = true, early = new Set(), ring = [0, 0, 0, 0], thorough = false, plan = null, spikes = [];
 
-  const roof = r => r + (touch ? 8 : 18);  // the highest place of a circle, with room for the sway
+  const floor = () => small ? wide < 340 ? 10 : 11 : 14;  // a smaller circle is hidden by its tag
+  const roof = r => r + (touch ? 8 : 18);  // the highest place of a circle, with room for the shift after the mouse
   function arrange() {  // the resting places: linked channels close together, circles and names apart
-    wide = svgEl.clientWidth; small = wide < 560; quick = wide < 480;  // a phone: fewer tries, or the page would open slowly
+    wide = svgEl.clientWidth; small = wide < 560; quick = wide < 600;  // a phone: fewer tries, or the page would open slowly
     tall = svgEl.clientHeight;
     pen.font = `650 100px ${getComputedStyle(svgEl).fontFamily}`;
+    // the narrowest phones and the small desktop stage: smaller circles and letters, or names of the base page are lost
+    const narrow = wide < 375, low = !small && wide * tall < 5e5, mid = small && wide > 480;
     nodes.forEach(n => {
-      n.size = ((small ? 10 : pictures ? 17 : 14) + (small ? 8 : 15) * Math.sqrt(n.taken / most)) * (pictures ? .78 + .56 * n.deep : .68 + .72 * n.deep);
-      n.font = small ? 11 + 2 * n.deep : (tall < 700 ? 11 : 11.5) + (tall < 700 ? 3 : 4) * n.deep;
+      n.size = ((small ? 10 : pictures ? 17 : 14) + (small ? 8 : 15) * Math.sqrt(n.taken / most)) * (pictures ? n.deep > .85 ? small ? 1.32 : 1.56 : (small ? .68 : .74) + .42 * n.deep : .68 + .72 * n.deep);
+      n.size = Math.max(floor(), n.size * (narrow ? .75 : low ? .73 : 1));
+      n.font = small ? narrow ? 10 + 2 * n.deep : mid ? 10.6 + 2 * n.deep : 11 + 2 * n.deep : low ? 11 + 2.5 * n.deep : (tall < 700 ? 11 : 11.5) + (tall < 700 ? 3 : 4) * n.deep;
       n.width = Math.max(...n.lines.map(t => pen.measureText(t).width)) / 200;  // half the width of the name at font size 1
       for (const key of ['x', 'y', 'vx', 'vy']) delete n[key];
     });
@@ -632,7 +648,7 @@ else {
       .force('hit', d3.forceCollide(n => n.size + 10).iterations(3))
       .stop().tick(420);
     // on a narrow stage the order counts more than the distance: that empties the crowded middle and fills the corners
-    const even = wide < 900 ? .5 : .1;
+    const even = quick ? .8 : wide < 900 ? .5 : .1;  // the tall stage of a phone is filled evenly
     const raw = nodes.map(n => ({x: n.x, y: n.y, size: n.size}));
     const spread = even => {
       nodes.forEach((n, i) => Object.assign(n, raw[i]));
@@ -641,7 +657,7 @@ else {
         [...nodes].sort((a, b) => a[key] - b[key]).forEach((n, i) => { n[key] = (1 - even) * scale(n[key]) + even * (low + (high - low) * i / (nodes.length - 1)); });
       }
     };
-    const main = new Set([...nodes].sort((a, b) => b.size - a.size).slice(0, small ? Math.max(14, Math.round(wide * tall / 10500)) : nodes.length));  // their names surely get a place
+    const main = new Set([...nodes].sort((a, b) => b.size - a.size).slice(0, small && !quick ? Math.max(14, Math.round(wide * tall / 9000)) : nodes.length));  // their names surely get a place
     const boxes = () => nodes.forEach(n => {
       const named = main.has(n);
       n.box = {w: Math.max(named ? Math.max(n.size, n.width * n.font) : n.size, n.percent ? (2.8 * n.percent.length + 3.75) * tag(n, n.size) / 10 : 0) + 3, up: n.size + 2,
@@ -676,7 +692,7 @@ else {
       }
     };
     // A small stage needs smaller circles, or the names do not fit: try several and keep the one that names the most.
-    picked = null; over = null;
+    picked = null; over = null; spikes = [];
     sides.forEach(el => { el.hidden = true; });
     links.forEach(l => { l.goal ??= {}; l.hot = false; });
     const unnamed = () => { names(); return d3.sum(nodes, n => !n.shown ? (quick ? .1 : .5 + (n.share ?? 0)) + n.deep ** 4 * 4 : (n.moved && !quick ? .04 : 0) + (n.vague ? .5 : 0) + (n.tight ? .15 + .3 * n.deep ** 2 : 0)); };
@@ -687,7 +703,7 @@ else {
       spread(even + shift);
       boxes();
       for (let round = 0; round < 8 && d3.sum(nodes, n => 2 * n.box.w * (n.box.up + n.box.down)) > wide * tall * full; round++) {
-        nodes.forEach(n => { n.size *= .95; });
+        nodes.forEach(n => { n.size = Math.max(floor() * (small && !narrow && !mid && n.deep > .85 ? 1.42 + .4 * (n.taken / most) ** 2 : 1), n.size * .95); });
         boxes();
       }
       settle();
@@ -700,7 +716,7 @@ else {
     }
     homes = best.homes;
     nodes.forEach((n, i) => { Object.assign(n, best.at[i]); n.home = {x: n.x, y: n.y}; n.goal = {...n.home, z: n.deep, a: 1, r: n.size, f: n.font}; });
-    bends();
+    bends(); fan();
     // finer wishes about the places of the names count only as long as no name is lost by them
     // a channel without a name, or with one too close to another, may choose its place before the others, if that helps
     const repair = () => {
@@ -726,8 +742,9 @@ else {
     return d3.range(.04, 1, .04).map(t => { const u = 1 - t; return [u * u * a.x + 2 * u * t * mx + t * t * b.x, u * u * a.y + 2 * u * t * my + t * t * b.y]; });
   };
   function gather(flip = 0, swap = 0, turn = 0, fine = 0, trial = false) {  // the picked channel goes to the middle, its links stand around it, the others step back
-    // on a phone the panel covers the lower part of the screen
-    const free = innerWidth > 800 ? tall : Math.min(tall, innerHeight * .58 - 66);
+    // on a phone the panel covers the lower part of the screen; the channels stay in the upper part of the tall stage
+    const deep = innerWidth > 800 ? tall : Math.min(tall, wide * 1.42);
+    const free = innerWidth > 800 ? tall : Math.min(deep, innerHeight * .58 - 66);
     const hub = nodes[picked], x0 = wide / 2, top = small ? 30 : 0, y0 = top + (free - top) / 2 - (small ? 8 : 0), from = [], both = [], to = [];
     for (const l of links) {
       if (l.source !== hub && l.target !== hub) continue;
@@ -782,13 +799,13 @@ else {
     }
     const rest = nodes.filter(n => !hub.near.has(n.id)).map(n => {
       // same direction as before, but the space inside the ring is squeezed into the space between the ring and the edge
-      const dx = n.home.x - x0 || 1, dy = n.home.y - y0 || 1, wall = (dy > 0 ? tall - y0 - 14 : y0 - (small ? 40 : 54));
+      const dx = n.home.x - x0 || 1, dy = n.home.y - y0 || 1, wall = (dy > 0 ? deep - y0 - 14 : y0 - (small ? 40 : 54));
       const ring = 1 / Math.hypot(dx / (a * ((dx < 0 ? from : to).length ? 1.2 : .6)), dy / (b * 1.2)), end = Math.min((wide / 2 - 14) / Math.abs(dx), wall / Math.abs(dy));
       const far = Math.max(ring + (end - ring) * Math.min(1, 1 / end) ** 1.3, small ? 0 : ring);
       return {n, x: x0 + dx * far, y: y0 + dy * far, r: n.size * .66};
     });
     d3.forceSimulation(rest).alphaDecay(0).velocityDecay(.5).force('hit', d3.forceCollide(d => d.r + (small ? 4 : 9)))
-      .force('stay', () => rest.forEach(d => { d.x = clamp(d.x, d.r + 8, wide - d.r - 8); d.y = clamp(d.y, d.r + (small ? 34 : 44), tall - d.r - 8); }))
+      .force('stay', () => rest.forEach(d => { d.x = clamp(d.x, d.r + 8, wide - d.r - 8); d.y = clamp(d.y, d.r + (small ? 34 : 44), deep - d.r - 8); }))
       .stop().tick(90);
     rest.forEach(d => { d.n.goal = {x: d.x, y: d.y, z: d.n.deep * .3, a: .45, r: d.r, f: small ? 10.5 : 11.5}; });
   }
@@ -811,9 +828,35 @@ else {
         const cost = d3.sum(met, n => at(n).z < low ? 2 : .6) + Math.abs(bend) * .5;
         if (!best || cost < best.cost) best = {cost, bend, met};
       }
-      l.goal.bend = best.bend;
+      l.goal.bend = l.rest = best.bend;
       l.under = d3.min(best.met, n => at(n).z) ?? 9;
     });
+  }
+  // Arrows that meet a circle from nearly one side stand apart along its rim, in the order of their directions.
+  function fan() {
+    spikes = [];
+    const ends = nodes.map(() => []), focus = picked ?? over;
+    for (const l of links) {
+      l.goal.t0 = l.goal.t1 = 0;
+      if (focus !== null && !l.hot) continue;  // the faint ones may bunch
+      const a = l.source.goal, b = l.target.goal, bend = l.goal.bend, thick = girth(l);
+      const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend;
+      for (const [n, key, pointed] of [[l.source, 't0', l.back], [l.target, 't1', true]]) {
+        const far = n.goal.r * view.k * 1.07 + (pointed ? 11 + .7 * thick : 8);  // about the widest point of a head
+        ends[n.id].push({l, key, at: Math.atan2(my - n.goal.y, mx - n.goal.x), half: Math.atan((pointed ? 5.1 + .85 * thick : 3) / far)});
+      }
+    }
+    for (const list of ends) {
+      if (list.length < 2) continue;
+      list.sort((p, q) => p.at - q.at).forEach(e => { e.to = e.at; });
+      for (let round = 0; round < 30; round++) list.forEach((p, i) => {
+        const q = list[(i + 1) % list.length], miss = p.half + q.half - (q.to - p.to + (i === list.length - 1 ? 2 * Math.PI : 0));
+        if (miss > 0) { p.to -= miss / 2; q.to += miss / 2; }
+      });
+      for (const e of list) e.l.goal[e.key] = clamp(e.to - e.at, -.8, .8);
+    }
+    ends.forEach((list, i) => { for (const {l, key, at} of list) if (key === 't1' || l.back)
+      spikes.push({n: nodes[i], at: at + l.goal[key], thick: girth(l), weight: .25 + .55 * strength(l)}); });
   }
   function aim(moved = true) {
     if (picked !== null) {
@@ -837,14 +880,20 @@ else {
       else if (picked === null && !close.has(n.id)) n.goal.a = .28;
     });
     const focus = picked ?? over;
+    nodes.forEach(n => { n.goal.ink = focus === null ? wash[plane(n)] : nodes[focus].near.has(n.id) || n.id === over ? 0 : .65; });
+    if (picked !== null && innerWidth <= 800) {  // no faded circle is sliced by the edge of the panel
+      const edge = Math.min(tall, innerHeight * .58 - 58);
+      nodes.forEach(n => { const reach = n.goal.r + 4; if (n.goal.a < .5 && Math.abs(n.goal.y - edge) < reach) n.goal.y = n.goal.y < edge ? edge - reach : edge + reach; });
+    }
     links.forEach(l => {
       l.hot = focus !== null && (l.source.id === focus || l.target.id === focus);
+      if (picked === null && l.rest !== undefined) l.goal.bend = l.hot ? l.source.id === over ? .16 : -.16 : l.rest;
       l.way = !l.hot ? '' : l.back ? 'both' : l.target.id === focus ? 'from' : 'to';  // seen from the channel in focus
       const low = Math.min(l.source.goal.z, l.target.goal.z);
       l.deep = l.hot ? .9 : Math.min(low, l.under ?? 9) - .001;  // no arrow crosses out a picture
-      l.goal.a = l.hot ? 1 : focus === null ? .4 + .5 * low : picked === null ? .12 : .1;
+      l.goal.a = l.hot ? 1 : focus === null ? low < .3 ? .9 : 1 : picked === null ? .12 : .1;
     });
-    names(); paint(); pile(); wake();
+    fan(); names(); unhead(); paint(); pile(); wake();
   }
   // The graph of a phone at rest is crowded: a name may push its neighbours to their other places, a small one gives way to a main one.
   function settled(look) {
@@ -859,14 +908,18 @@ else {
       });
       const all = nodes.map(n => {
         const worth = .45 + 3.2 * (1 - bigger.indexOf(n) / nodes.length) ** 3 + (n.share >= .37 ? 2.5 : 0) + (bigger.indexOf(n) < 20 ? 1.5 : 0), places = look(n, false);
-        const free = places.filter(p => !p.hit && (p.cost < 1 || p.cost <= 1 && worth > 1.4)).map(p => ({...p, price: .5 * p.rate + (p.shared ? .4 : 0) + (stray(n, p) ? .45 : 0) + (p.top === places[0].top ? 0 : .2) + (p.dx === places[0].dx ? 0 : .02 + .002 * Math.abs(p.dx - places[0].dx))}));
+        const free = places.filter(p => !p.hit && (p.cost < 1 || p.cost <= 1 && worth > 1.4)).map(p => ({...p, price: .5 * (p.rate - p.head) + (p.shared ? .4 : 0) + (stray(n, p) ? .45 : 0) + (p.top === places[0].top ? 0 : .2) + (p.dx === places[0].dx ? 0 : .02 + .002 * Math.abs(p.dx - places[0].dx))}));
         return {n, worth, first: places[0], free: free.filter(p => p.price < worth), at: null, near: []};
       }).sort((a, b) => b.worth - a.worth);
       const over = (p, q, x, y) => p.area[0] - x < q.area[2] && q.area[0] - x < p.area[2] && p.area[1] - y < q.area[3] && q.area[1] - y < p.area[3];
       const span = one => one.free.reduce((o, p) => [Math.min(o[0], p.area[0]), Math.min(o[1], p.area[1]), Math.max(o[2], p.area[2]), Math.max(o[3], p.area[3])], [1e9, 1e9, -1e9, -1e9]);
       const spans = all.map(one => ({area: span(one)}));
       all.forEach((a, i) => { a.near = all.filter((b, j) => i !== j && over(spans[i], spans[j], 10, 6)); });
-      const crowd = (one, p) => d3.sum(one.near, o => !o.at ? 0 : over(p, o.at, 0, 4) ? 1.2 : over(p, o.at, 10, 1) || over(p, o.at, 0, 6) ? .35 : 0);  // one above the other they read as one name
+      const crowd = (one, p) => {  // one above the other they read as one name; a plain loop: the search calls it most
+        let sum = 0;
+        for (const {at} of one.near) if (at && over(p, at, 10, 6)) sum += over(p, at, 0, 4) ? 1.2 : over(p, at, 10, 1) || over(p, at, 0, 6) ? .35 : 0;
+        return sum;
+      };
       const cost = one => one.at ? one.at.price + crowd(one, one.at) / 2 : one.worth;  // each pair is counted from both sides
       const clash = (one, p) => one.near.filter(o => o.at && over(p, o.at, 2, 1.5));
       const best = one => {  // among the free places
@@ -913,10 +966,14 @@ else {
           if (d3.sum(touched, cost) < before - .01) better = true; else old.forEach(([o, at]) => { o.at = at; });
         }
       }
+      // heads come last: a name steps off one only where that hides no name
+      for (let round = 0; round < 3; round++) for (const one of all) for (const p of one.free)
+        if (one.at && p !== one.at && p.price + p.head + crowd(one, p) < one.at.price + one.at.head + crowd(one, one.at) && !clash(one, p).length) one.at = p;
       plan = {key, all: all.map(({n, at, first}) => [n, at, first])};
     }
     for (const [n, at, first] of plan.all) {
       n.shown = Boolean(at);
+      n.kept = at && [at.dx, at.top];
       Object.assign(n.goal, {tx: (at ?? first).dx, ty: (at ?? first).top, t: at ? .72 + .28 * clamp(n.goal.z) : 0});
     }
   }
@@ -928,20 +985,32 @@ else {
       return f && x0 < sx(o) + f * 1.3 && x1 > sx(o) - f * 1.3 && y0 < y + f * .8 && y1 > y - f * .7;
     };
     const rank = n => (n.id === over ? 4 : n.id === picked ? 3 : sure(n) ? 2 : picked === null && over === null && early.has(n) ? 1 : 0) + n.goal.r / 100;
-    // the arrows in focus: a name may touch neither their lines nor, still less, their heads
+    // the arrows in focus: a name may not touch their lines
     const wires = links.filter(l => l.hot).map(l => {
       const [a, b] = [l.source, l.target].map(n => ({x: sx(n), y: sy(n), r: n.goal.r * k + 5, tag: tag(n, n.goal.r * k)}));
       const line = bow(a, b, l.goal.bend).filter(([x, y]) => Math.hypot(x - a.x, y - a.y) > a.r && Math.hypot(x - b.x, y - b.y) > b.r);
-      const near = o => line.filter(([x, y]) => Math.hypot(x - o.x, y - o.y) < o.r + 15 + (y > o.y ? o.tag : 0));
-      return {line, heads: [...near(b), ...l.back ? near(a) : []]};
+      return {line};
     });
     // at rest: the arrows of each channel, which its own name should rather leave free
-    const own = new Map(nodes.map(n => [n, []]));
+    const own = new Map(nodes.map(n => [n, []])), wide_ = [];
     if (picked === null && over === null) for (const l of links) if (Number.isFinite(l.goal.bend)) {
       const [a, b] = [l.source, l.target].map(n => ({x: sx(n), y: sy(n), r: n.goal.r * k})), line = bow(a, b, l.goal.bend);
       line.seen = line.filter(p => [a, b].every(o => Math.hypot(p[0] - o.x, p[1] - o.y) > o.r));
+      if (!small) wide_.push(line.seen);
       own.get(l.source).push(line); own.get(l.target).push(line);
     }
+    // the heads at the rims, on the screen; a name rather takes a side where none arrives
+    const tips = spikes.map(({n, at, thick, weight}) => {
+      const r = n.goal.r * k, f = tag(n, r), long = 9.5 + .95 * thick, cos = Math.cos(at), sin = Math.sin(at);
+      let far = r * 1.07 + 4;
+      if (f && sin > 0) {  // past the tag, as rim() does
+        const low = r + sink(n, r), way = Math.min((low + .73 * f) / sin, (.28 * n.percent.length + .375) * f / (Math.abs(cos) || 1e-6));
+        if (way * sin > low - .62 * f) far = Math.max(far, way + 4);
+      }
+      return {x: sx(n) + cos * (far + long * .55), y: sy(n) + sin * (far + long * .55), r: .8 * (4.6 + .85 * thick), weight};
+    });
+    // nor should it lie on a strip of both directions
+    const blue = picked === null && over === null ? links.filter(l => l.back && Number.isFinite(l.goal.bend)).map(l => bow(...[l.source, l.target].map(n => ({x: sx(n), y: sy(n)})), l.goal.bend)) : [];
     const away = (o, x0, y0, x1, y1) => {  // from a name to a circle with its tag
       const x = sx(o), y = sy(o), r = o.goal.r * k * (o.id === picked ? 1.16 : 1), f = tag(o, r), low = y + r + sink(o, r);
       const round = Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1)) - r;
@@ -959,23 +1028,31 @@ else {
       const x = sx(n), y = sy(n), r = n.goal.r * k * (n.id === picked ? 1.16 : 1) + (n.id === picked ? 3 : 0), line = n.goal.f + 1, h = n.lines.length * line, w = n.width * n.goal.f + 2;
       const slide = clamp(clamp(x, w + 3, wide - w - 3) - x, -w, w);  // stay on the stage near its sides
       // only the circles a name could reach at all
+      const pad = small ? 1 : 2;  // phone: a tighter gap, or the larger circles cost names
       const around = nodes.filter(o => o !== n && Math.abs(sx(o) - x) < r + 2 * w + 40 + o.goal.r * k && Math.abs(sy(o) - y) < r + h + 50 + o.goal.r * k);
-      const places = [[slide, r + 3 + sink(n, r) + tag(n, r) * .8], [slide, -r - h - 3], [r + w + 5, -h / 2], [-r - w - 5, -h / 2],
-        [r + w + 5, -h - r * .3], [r + w + 5, r * .3], [-r - w - 5, -h - r * .3], [-r - w - 5, r * .3],
-        ...sure(n) ? [-.3, .3, -.6, .6, -.85, .85].flatMap(part => [[part * w, r + 3 + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - 3]]) : [],
-        ...!sure(n) && (!quick || thorough) ? (quick ? [-.25, .25, -.5, .5, -.75, .75] : [-.5, .5]).flatMap(part => [[part * w, r + 3 + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - 3]]) : [],
-        ...sure(n) && small ? [[slide, r + 12 + sink(n, r) + tag(n, r) * .8], [slide, -r - h - 12], ...[1, -1].flatMap(side => [[side * (r + w + 5), r * .3 + 8], [side * (r + w + 5), -h - r * .3 - 8]])] : []];
-      return (home ? places.slice(0, 1) : places).map(([dx, top]) => {
+      const places = [[slide, r + pad + sink(n, r) + tag(n, r) * .8], [slide, -r - h - pad], [r + w + pad + 2, -h / 2], [-r - w - pad - 2, -h / 2],
+        [r + w + pad + 2, -h - r * .3], [r + w + pad + 2, r * .3], [-r - w - pad - 2, -h - r * .3], [-r - w - pad - 2, r * .3],
+        ...sure(n) ? [-.3, .3, -.6, .6, -.85, .85].flatMap(part => [[part * w, r + pad + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - pad]]) : [],
+        ...!sure(n) && (!quick || thorough) ? (quick ? [-.25, .25, -.5, .5, -.75, .75] : [-.5, .5]).flatMap(part => [[part * w, r + pad + sink(n, r) + tag(n, r) * .8], [part * w, -r - h - pad]]) : [],
+        ...!small && !sure(n) ? [0, 7, 14].flatMap(d => [...[-.75, -.4, .4, .75].flatMap(p => [[p * w, r + pad + d + sink(n, r) + tag(n, r) * .8], [p * w, -r - h - pad - d]]), [slide, r + pad + d + sink(n, r) + tag(n, r) * .8], [slide, -r - h - pad - d], [r + w + 5 + d, -h / 2], [-r - w - 5 - d, -h / 2], ...[1, -1].flatMap(side => [[side * (r + w + d), r * .3 + d], [side * (r + w + d), -h - r * .3 - d]])]) : [],
+        ...sure(n) && small ? [[slide, r + 12 + sink(n, r) + tag(n, r) * .8], [slide, -r - h - 12], ...[1, -1].flatMap(side => [[side * (r + w + 3), r * .3 + 8], [side * (r + w + 3), -h - r * .3 - 8]])] : []];
+      // on hover a name stays where it rests, unless a coloured strip has taken that place
+      const still = over !== null && picked === null && n.id !== over && n.kept;
+      if (still) places.unshift(n.kept);
+      return (home ? places.slice(0, 1) : places).map(([dx, top], i) => {
         const [x0, y0, x1, y1] = [x + dx - w, y + top, x + dx + w, y + top + h];
         const near = Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1)) - r, gap = Math.max(touch ? 3 : 5, Math.min(6, near));
         const mine = away(n, x0, y0, x1, y1), shared = around.some(o => o.goal.a >= .5 && away(o, x0, y0, x1, y1) < mine + 2);  // whose name is it?
         const cost = (x0 < 0 || x1 > wide || y0 < 0 || y1 > floor ? (sure(n) ? 60 : 8) : 0)
-          + d3.sum(wires, w => touches(w.heads, x0, y0, x1, y1, 7) ? 5 : touches(w.line, x0, y0, x1, y1, 2) ? 1.5 : 0)
+          + d3.sum(wires, w => touches(w.line, x0, y0, x1, y1, 2) ? 1.5 : 0)
           + (taken.some(t => t[0] - 2 < x1 && x0 < t[2] + 2 && t[1] - 1.5 < y1 && y0 < t[3] + 1.5) ? 100
             : around.filter(o => covers(o, x0, y0, x1, y1)).length + around.filter(o => Math.hypot(sx(o) - clamp(sx(o), x0, x1), sy(o) - clamp(sy(o), y0, y1)) < o.goal.r * k + (o.goal.a < .5 ? 0 : gap))
-              .reduce((sum, o) => sum + (sure(n) && lit(o) ? (o.id === picked ? 40 : 8) : o.goal.a < .5 && sure(n) ? (small ? 0 : .1) : small && n.deep > .85 && o.goal.z + .3 < n.goal.z ? .45 : 1), 0));
+              .reduce((sum, o) => sum + (sure(n) && lit(o) ? (o.id === picked ? 40 : 8) : o.goal.a < .5 && sure(n) ? (small ? .7 : .1) : small && n.deep > .85 && o.goal.z + .3 < n.goal.z ? .45 : 1), 0));
         const tight = taken.some(t => t[0] - 10 < x1 && x0 < t[2] + 10 && t[1] - 1 < y1 && y0 < t[3] + 1 || t[0] < x1 && x0 < t[2] && t[1] - 6 < y1 && y0 < t[3] + 6) ? (sure(n) ? 1.2 : .5) : 0;  // two names would read as one
-        return {dx, top, area: [x0, y0, x1, y1], cost, shared, tight, hit: thorough && around.some(o => away(o, x0, y0, x1, y1) < .5), rate: cost + tight + (shared ? 1.6 : 0) + (polite || sure(n) ? .12 * d3.sum(own.get(n), line => touches(line, x0, y0, x1, y1, 0) ? 1 : 0) : 0)
+        const head = Math.min(.9, d3.sum(tips, t => Math.hypot(t.x - clamp(t.x, x0, x1), t.y - clamp(t.y, y0, y1)) < t.r ? t.weight : 0))
+          + (blue.some(line => touches(line, x0, y0, x1, y1, 2)) ? .6 : 0);
+        const stays = still && i === 0 && cost < 100 && !wires.some(w => touches(w.line, x0, y0, x1, y1, 2));
+        return {dx, top, area: [x0, y0, x1, y1], head, cost: stays ? 0 : cost, shared, tight, hit: thorough && around.some(o => away(o, x0, y0, x1, y1) < .5), rate: (stays ? -100 : 0) + head + cost + tight + 0.03 * wide_.filter(p => touches(p, x0, y0, x1, y1, 1)).length + (shared ? 1.6 : 0) + (polite || sure(n) ? .12 * d3.sum(own.get(n), line => touches(line, x0, y0, x1, y1, 0) ? 1 : 0) : 0)
           + (thorough ? d3.sum(own.get(n), line => line.seen.filter(p => touches([p], x0, y0, x1, y1, 2)).length > line.seen.length * .5 ? .15 : 0) : 0)};  // a short arrow would vanish under the name
       });
     };
@@ -989,43 +1066,59 @@ else {
       const misleading = quick && best.shared && !sure(n) && n.id !== over && n.deep < .56;
       const shown = !misleading && !(small && n.id === picked) && (best.cost < 1 || sure(n) && best.cost < 100 || n.id === over);
       if (shown) taken.push(best.area);
+      if (picked === null && over === null) n.kept = shown && [best.dx, best.top];
       n.shown = shown; n.moved = best.top !== spots[0].top; n.vague = best.shared; n.tight = best.tight > 0; n.price = best.rate;
-      Object.assign(n.goal, {tx: best.dx, ty: best.top, t: shown ? (picked !== null && !sure(n) ? .3 : n.goal.a < 1 ? .2 : .72 + .28 * clamp(n.goal.z)) : 0});
+      Object.assign(n.goal, {tx: best.dx, ty: best.top, t: shown ? (picked !== null && !sure(n) ? .6 : n.goal.a < 1 ? .55 : .72 + .28 * clamp(n.goal.z)) : 0});
     }
   }
 
   const defs = svg.append('defs');
   const dark = defs.append('radialGradient').attr('id', 'shadow');
-  for (const [at, alpha] of [[0, .85], [.62, .6], [1, 0]])
+  for (const [at, alpha] of [[0, .9], [.55, .62], [1, 0]])
     dark.append('stop').attr('offset', at).attr('stop-color', '#000').attr('stop-opacity', alpha);
+  // cut by scissors: a few long shallow facets of uneven length, the same on every visit
+  const scissors = seed => {
+    const steps = d3.range(13).map(i => 1 + .42 * Math.sin(seed * 7.3 + i * 12.9898)), all = d3.sum(steps);
+    return 'M' + Array.from(d3.cumsum(steps), (way, i) => {
+      const a = way / all * 2 * Math.PI + seed, far = 53.6 + .5 * Math.sin(seed + i * 4.1);
+      return `${(far * Math.cos(a)).toFixed(1)} ${(far * Math.sin(a)).toFixed(1)}`;
+    }).join('L') + 'Z';
+  };
 
-  // Nodes and arrows share one pile, so that a near arrow runs over a far circle; its dark edge cuts what lies below.
+  // Circles lie above all strips and their shadows, so no arrow crosses out a picture.
   const hit = root.append('g').selectAll('circle').data(nodes).join('circle').attr('class', 'hit');
-  const pileOf = root.append('g');
-  const arrow = pileOf.selectAll('g.link').data(links).join('g').attr('class', l => l.back ? 'link mutual' : 'link');
+  const casts = root.append('g').selectAll('path').data(links).join('path').attr('class', 'cast');  // shadows of the arched strips
+  const under = root.append('g'), pileOf = root.append('g');
+  const arrow = under.selectAll('g.link').data(links).join('g').attr('class', l => l.back ? 'link mutual' : 'link');
   const girth = l => 1.2 + 18 * Math.max(l.share, l.back);
-  const edge = arrow.append('path').attr('class', 'edge').attr('stroke-width', l => girth(l) + 7);
-  const cap = arrow.append('path').attr('class', 'cap');  // the dark edge of the heads
-  const wire = arrow.append('path').attr('class', 'wire').attr('stroke-width', girth);
-  const beads = arrow.append('path').attr('class', 'beads').attr('stroke-width', l => 3 + .5 * girth(l));
-  const tip = arrow.append('path').attr('class', 'tip');
+  const lit = arrow.append('path').attr('class', 'lit'), tip = arrow.append('path').attr('class', 'tip'), shade = arrow.append('path').attr('class', 'shade');  // two sides of a crease
+  // weak links are dim, strong ones have the colour of newsprint
+  const strength = l => clamp((Math.max(l.share, l.back) - .03) / .17);
+  arrow.style('--rest', l => d3.interpolateRgb('#a3988a', '#eee0c2')(strength(l)));
   const node = pileOf.selectAll('g.node').data(nodes).join('g').attr('class', 'node')
     .attr('tabindex', 0).attr('role', 'button').attr('aria-label', n => n.title);
   // Everything is built once at a unit size (radius 50, letters 20 or 10) and then only moved and scaled: that is cheap.
   const body = node.append('g');
-  body.append('circle').attr('class', 'shadow').attr('fill', 'url(#shadow)').attr('r', 75).attr('cx', 9).attr('cy', 17);
-  body.append('circle').attr('class', 'halo').attr('r', 58);
+  body.append('circle').attr('class', 'shadow').attr('fill', 'url(#shadow)');
+  body.append('circle').attr('class', 'contact').attr('r', 52).attr('cx', 2).attr('cy', 3.2);
+  body.append('path').attr('class', 'card').attr('d', n => scissors(n.id)).attr('transform', 'translate(.8,1.1)');
+  body.append('path').attr('class', 'cut').attr('d', n => scissors(n.id));
+  body.append('circle').attr('class', 'halo').attr('r', 59);
   // a picture fills the whole circle and the rim lies on its edge: a gap between them would look like a second ring
-  body.filter(n => n.logo).append('image').attr('href', n => n.logo).attr('x', -50).attr('y', -50).attr('width', 100).attr('height', 100);
-  const disc = body.append('circle').attr('class', 'disc').attr('r', 50);
+  body.filter(n => n.logo).append('image').attr('href', n => n.logo).attr('x', -47).attr('y', -47).attr('width', 94).attr('height', 94);
+  body.filter(n => n.logo).append('image').attr('class', 'ink').attr('x', -47).attr('y', -47).attr('width', 94).attr('height', 94);
+  const disc = body.append('circle').attr('class', 'disc').attr('r', 47);
   body.filter(n => pictures && !n.logo).append('text').attr('class', 'initials').attr('fill', n => tone(n.share)[1]).text(short)
     .attr('y', n => n.percent ? -6 : 0)  // in the middle of what the tag leaves free
     .attr('font-size', n => 50 * [1.15, .95, .72, .58, .5][short(n).length - 1]);
-  const veil = body.append('circle').attr('class', 'veil').attr('r', 52);  // darkens far circles; cheaper than transparency
+  node.attr('data-plane', plane);
+  const veil = body.append('circle').attr('class', 'veil').attr('r', 55);  // darkens far circles; cheaper than transparency
   // the tags lie above all circles and arrows, or an arrow would cross out the digits
   const holder = pictures ? root.append('g').attr('class', 'tags').attr('aria-hidden', 'true').selectAll('g').data(nodes).join('g')
     .attr('data-channel', n => n.title) : node;
   const badge = holder.filter(n => n.percent).append('g');
+  if (pictures) badge.append('rect').attr('class', 'drop').attr('height', 13.5).attr('y', -4.4)
+    .attr('width', n => 5.6 * n.percent.length + 7.5).attr('x', n => -2.8 * n.percent.length - 2.45);
   if (pictures) badge.append('rect').attr('class', 'plate').attr('fill', n => tone(n.share)[0]).attr('height', 13.5).attr('y', -6.2)
     .attr('width', n => 5.6 * n.percent.length + 7.5).attr('x', n => -2.8 * n.percent.length - 3.75);
   badge.append('text').attr('class', 'inside').attr('font-size', 10)
@@ -1036,8 +1129,8 @@ else {
   name.append('text').attr('class', 'label').attr('font-size', 20).selectAll('tspan').data(n => n.lines).join('tspan')
     .attr('x', 0).attr('y', (_, i) => 18 + 21 * i).text(t => t);
   const refs = (o, key, selection) => selection.each(function (d) { (o(d).el ??= {})[key] = this; });
-  for (const [key, layer] of Object.entries({node, holder, body, disc, veil, badge, name, hit})) refs(n => n, key, layer);
-  for (const [key, layer] of Object.entries({arrow, edge, cap, wire, beads, tip})) refs(l => l, key, layer);
+  for (const [key, layer] of Object.entries({node, holder, body, shadow: body.select('.shadow'), cut: body.select('.cut'), card: body.select('.card'), ink: body.select('.ink'), letters: body.select('.initials'), disc, veil, badge, name, hit})) refs(n => n, key, layer);
+  for (const [key, layer] of Object.entries({arrow, cast: casts, lit, tip, shade})) refs(l => l, key, layer);
   const drawn = new WeakMap();
   function set(el, key, value) {  // touch the page only when something changed
     let old = drawn.get(el);
@@ -1045,12 +1138,34 @@ else {
     if (old[key] !== value) { old[key] = value; el.setAttribute(key, value); }
   }
 
-  function pile() {  // far to near; the focused element itself stays where it is, or it would lose the focus
-    const things = [...arrow.nodes().map(el => [el.__data__.deep, el]), ...node.nodes().map(el => [el.__data__.goal.z, el])]
-      .sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const home = pileOf.node(), fixed = things.indexOf(document.activeElement);
-    if (things.every((el, i) => home.children[i] === el)) return;
-    things.forEach((el, i) => { if (i !== fixed) home.insertBefore(el, i < fixed ? things[fixed] : null); });
+  // No filter on the page: a phone would repaint it on every frame. Each logo gets its one-ink copy once.
+  async function bake(n) {
+    const img = new Image();
+    img.src = n.logo;
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), {width: img.naturalWidth, height: img.naturalHeight}), draft = canvas.getContext('2d');
+    draft.drawImage(img, 0, 0);
+    const shot = draft.getImageData(0, 0, canvas.width, canvas.height), px = shot.data;
+    const light = i => (.299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2]) / 255;
+    const all = d3.range(0, px.length, 4).map(light).sort(d3.ascending);
+    // the darkest and lightest parts are pulled apart, or a dark logo would become a blot; a flat one is not blown up
+    const low = d3.quantileSorted(all, .02), span = Math.max(.45, d3.quantileSorted(all, .98) - low);
+    const inks = d3.range(256).map(i => d3.rgb(ramp(i / 255)));
+    for (let i = 0; i < px.length; i += 4) {
+      const at = clamp(.06 + .94 * (light(i) - low) / span), c = inks[Math.round(255 * at)];
+      px[i] = c.r; px[i + 1] = c.g; px[i + 2] = c.b;
+    }
+    draft.putImageData(shot, 0, 0);
+    n.el.ink.setAttribute('href', canvas.toDataURL());
+  }
+  requestAnimationFrame(() => setTimeout(() => nodes.forEach(n => { if (n.logo) bake(n).catch(() => {}); })));
+
+  function pile() {  // far to near, strips among strips and circles among circles; the focused element stays, or it would lose the focus
+    for (const [home, list, depth] of [[under.node(), arrow.nodes(), d => d.deep], [pileOf.node(), node.nodes(), d => d.goal.z]]) {
+      const things = [...list].sort((a, b) => depth(a.__data__) - depth(b.__data__)), fixed = things.indexOf(document.activeElement);
+      if (things.every((el, i) => home.children[i] === el)) continue;
+      things.forEach((el, i) => { if (i !== fixed) home.insertBefore(el, i < fixed ? things[fixed] : null); });
+    }
   }
   function paint() {
     const focus = picked ?? over;
@@ -1062,13 +1177,20 @@ else {
       const side = new Set(links.filter(l => l.way === way).flatMap(l => [l.source.id, l.target.id]));
       node.classed(way, n => n.id !== focus && side.has(n.id));
     }
+    for (const l of links) {
+      const seen = l.hot ? `${focus} ${l.way}` : '';
+      if (seen && seen !== l.seen) l.open = calm ? 1 : 0;
+      else if (!seen) l.open = 1;
+      l.seen = seen;
+    }
+    casts.classed('near', l => l.hot);
     arrow.attr('class', l => `link ${l.back ? 'mutual ' : ''}${l.hot ? 'near ' : ''}${l.way}`);
   }
 
-  // Motion. The eye shifts a little with the mouse, near things more than far ones; without a mouse it sways slowly.
+  // Motion. The eye shifts a little with the mouse, near things more than far ones; without a mouse all is still.
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const eye = {x: 0, y: 0}, look = {x: 0, y: 0};
-  let mouse = false, visible = true, asked = false, before = 0, phase = 0, skip = false, resized = true, moving = false, gliding = false, drawnAt = view;
+  let asked = false, before = 0, resized = true, moving = false, gliding = false, drawnAt = view;
   const wake = () => { if (!asked) { asked = true; before = 0; requestAnimationFrame(tick); } };
   function follow(o, step) {  // a soft spring without overshoot
     o.now ??= {...o.goal}; o.speed ??= {};
@@ -1088,55 +1210,139 @@ else {
     const step = before ? Math.min(time - before, 50) / 1000 : 1 / 60;
     let busy = false;
     for (const o of nodes) busy = follow(o, step) || busy;
-    for (const o of links) busy = follow(o, step) || busy;
+    for (const o of links) {
+      busy = follow(o, step) || busy;
+      if (o.open < 1) { o.open = Math.min(1, o.open + step / .35); busy = true; }
+    }
     if (busy !== moving) { moving = busy; root.classed('moving', busy); }  // the shadows of moving names cost too much
-    const sway = !calm && !touch && visible && !mouse;
-    if (sway) { phase += step; look.x = .4 * Math.sin(phase * .42); look.y = .32 * Math.sin(phase * .31 + 1); }
     const ease = 1 - Math.exp(-step * 5), dx = look.x - eye.x, dy = look.y - eye.y;
     if (!calm) { eye.x += dx * ease; eye.y += dy * ease; }
     const looking = !calm && Math.abs(dx) + Math.abs(dy) > .002;
-    skip = sway && !busy && !skip;  // the slow sway needs only every other frame
-    if (!skip) draw(busy || resized);
-    if (!skip) resized = false;
-    if (busy || sway || looking) { asked = true; before = time; requestAnimationFrame(tick); }
+    draw(busy || resized);
+    resized = false;
+    if (busy || looking) { asked = true; before = time; requestAnimationFrame(tick); }
   }
-  function draw(all) {  // while the picture only sways, sizes and colours stay as they are
+  const rim = (n, mx, my, gap, named, turn = 0) => {  // where an arrow leaves a circle; a head also stops before the channel's name
+    const dx = mx - n.x, dy = my - n.y, cos = Math.cos(turn), sin = Math.sin(turn);
+    const x = dx * cos - dy * sin, y = dx * sin + dy * cos, h = Math.hypot(x, y) || 1, size = tag(n, n.r) / 10;
+    let far = n.r * 1.07 + gap + (n.id === picked ? n.r * .16 + 3 : 0);
+    if (size && y > 0) {  // the way out of the tag, if it leads through the tag
+      const way = Math.min((n.r + sink(n, n.r) + 7.3 * size) * h / y, (2.8 * n.percent.length + 3.75) * size * h / (Math.abs(x) || 1));
+      if (way * y / h > n.r + sink(n, n.r) - 6.2 * size) far = Math.max(far, way + gap);
+    }
+    if (named && n.shown) {  // the way out of the name, unless the strip gets too short for it
+      const {tx, ty, f} = n.lab, wide_ = n.width * f + 1, u = x / h || 1e-6, v = y / h || 1e-6;
+      const a = (tx - wide_) / u, b = (tx + wide_) / u, c = ty / v, d = (ty + n.lines.length * (f + 1)) / v;
+      const into = Math.max(Math.min(a, b), Math.min(c, d), 0), last = Math.min(Math.max(a, b), Math.max(c, d)), out = last + gap;
+      if (into < last && out > far && out < h - named) far = out;
+    }
+    return [n.x + x / h * far, n.y + y / h * far];
+  };
+  const dot = (x, y) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;  // toFixed was half of a redraw
+  // The strip ends in the notch at the base of the head; the head grows with the strip.
+  // On a short arrow the whole head gets smaller and keeps its shape; `other` is where the arrow comes from.
+  const head = ([x, y], mx, my, thick, other, part) => {
+    const free = Math.hypot(other[0] - x, other[1] - y), full = 9.5 + .95 * thick, long = Math.min(full, Math.max(6, free * part));
+    if (Math.hypot(mx - x, my - y) < long * 1.3) [mx, my] = other;  // the bend lies too close to give a direction
+    const h = Math.hypot(mx - x, my - y) || 1, u = (mx - x) / h, v = (my - y) / h;
+    const half = (4.6 + .85 * thick) * long / full, bx = x + u * long, by = y + v * long;
+    const end = [x + u * long * .74, y + v * long * .74], left = [bx - v * half, by + u * half], right = [bx + v * half, by - u * half];
+    const sides = [left, right].sort((p, q) => p[0] + p[1] - q[0] - q[1]);  // first the side towards the lamp
+    return {points: [[x, y], left, end, right], all: `M${dot(x, y)}L${dot(...left)}L${dot(...end)}L${dot(...right)}Z`, end,
+      halves: sides.map(p => `M${dot(x, y)}L${dot(...p)}L${dot(...end)}Z`)};
+  };
+  // the two rims of an arrow and the control point of its curve; `a` and `b` are where the circles stand
+  const shape = (l, a, b, bend, t0, t1) => {
+    const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend;
+    const thick = girth(l), room = 9.5 + .95 * thick;  // the length of a full head
+    const short = l.back && Math.hypot(b.x - a.x, b.y - a.y) - a.r - b.r < 3 * room;
+    return {mx, my, thick, part: l.back ? .32 : .75, from: rim(a, mx, my, l.back ? short ? 2 : 4 : 1, !short && l.back && room, t0),
+      to: rim(b, mx, my, short ? 2 : 4, !short && room, t1)};
+  };
+  // Names are chosen first; then a head that would lie on one slides along its rim to where it touches none, so no name is lost.
+  function unhead() {
+    const k = view.k, focus = picked ?? over;
+    const at = nodes.map(n => ({...n, x: view.x + k * n.goal.x, y: view.y + k * n.goal.y, r: n.goal.r * k, lab: n.goal}));
+    const boxes = at.filter(n => n.shown).map(n => {
+      const {tx, ty, f} = n.lab, w = n.width * f;
+      return {id: n.id, x0: n.x + tx - w, x1: n.x + tx + w, y0: n.y + ty + .15 * f, y1: n.y + ty + n.lines.length * (f + 1) - .1 * f};
+    });
+    const live = links.filter(l => focus === null || l.hot);
+    const points = (l, key, turn) => {  // the outline of one head, filled with points
+      const s = shape(l, at[l.source.id], at[l.target.id], l.goal.bend, key === 't0' ? turn : l.goal.t0, key === 't1' ? turn : l.goal.t1);
+      const [tip, left, end, right] = (key === 't1' ? head(s.to, s.mx, s.my, s.thick, s.from, s.part) : head(s.from, s.mx, s.my, s.thick, s.to, s.part)).points;
+      return [tip, left, end, right, ...[[tip, left], [tip, right], [left, end], [right, end], [tip, end], [left, right]].map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])];
+    };
+    const heads = live.flatMap(l => (l.back ? ['t1', 't0'] : ['t1']).map(key => ({l, key, n: key === 't1' ? l.target.id : l.source.id}))
+    ).sort((p, q) => q.l.back - p.l.back);  // the blue ones choose first
+    for (const h of heads) h.pts = points(h.l, h.key, h.l.goal[h.key]);
+    const price = (h, pts, turn) => {
+      let sum = 0;
+      for (const b of boxes) {
+        const hit = pts.filter(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1).length;
+        if (hit) sum += (b.id === h.l.source.id || b.id === h.l.target.id ? 2 : h.l.back ? 10 : 4) + hit / 10;
+      }
+      for (const n of at) if (n.id !== h.n && pts.some(([x, y]) => Math.hypot(x - n.x, y - n.y) < n.r)) sum += 3;  // hidden under a circle
+      for (const o of heads) if (o !== h && o.n === h.n && Math.hypot(o.pts[0][0] - pts[0][0], o.pts[0][1] - pts[0][1]) < 7 + girth(o.l) / 2 + girth(h.l) / 2) sum += 3;  // two heads in one lump
+      return sum + Math.abs(turn - h.l.goal[h.key]) * .4;
+    };
+    for (let round = 0; round < 2; round++) for (const h of heads) {
+      const now = h.l.goal[h.key];
+      let best = price(h, h.pts, now), turn = now, pts = h.pts;
+      if (best < 1) continue;
+      for (const step of [.15, .3, .45, .6, .8, 1, 1.25, 1.5]) for (const t of [now + step, now - step]) {
+        const tried = points(h.l, h.key, t), cost = price(h, tried, t);
+        if (cost < best - .1) { best = cost; turn = t; pts = tried; }
+      }
+      h.l.goal[h.key] = turn; h.pts = pts;
+    }
+  }
+  function draw(all) {  // while only the eye moves, sizes and colours stay as they are
     drawnAt = view;
-    const k = view.k, reach = small ? 13 : 24;
+    const k = view.k, reach = small ? 18 : 32;
     nodes.forEach(n => {
       const o = n.now, lift = (o.z - .35) * reach;
-      n.x = view.x + k * (o.x - eye.x * lift); n.y = view.y + k * (o.y - eye.y * lift); n.r = o.r * k;
+      n.x = view.x + k * (o.x - eye.x * lift); n.y = view.y + k * (o.y - eye.y * lift); n.r = o.r * k; n.lab = o;
     });
     stage.style.setProperty('--dx', `${(eye.x * reach * .5).toFixed(1)}px`);
     stage.style.setProperty('--dy', `${(eye.y * reach * .5).toFixed(1)}px`);
-    const rim = (n, mx, my, gap) => {
-      const x = mx - n.x, y = my - n.y, h = Math.hypot(x, y) || 1, size = tag(n, n.r) / 10;
-      let far = n.r + gap + (n.id === picked ? n.r * .16 + 3 : 0);
-      if (size && y > 0) {  // the way out of the tag, if it leads through the tag
-        const way = Math.min((n.r + sink(n, n.r) + 7.3 * size) * h / y, (2.8 * n.percent.length + 3.75) * size * h / (Math.abs(x) || 1));
-        if (way * y / h > n.r + sink(n, n.r) - 6.2 * size) far = Math.max(far, way + gap);
-      }
-      return [n.x + x / h * far, n.y + y / h * far];
-    };
-    const dot = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-    // The line ends inside the base of the head, so a thick line never covers the point; the head grows with the line.
-    // On a short arrow the whole head gets smaller and keeps its shape; `other` is where the arrow comes from.
-    const head = ([x, y], mx, my, thick, other, part) => {
-      const free = Math.hypot(other[0] - x, other[1] - y), full = 9.5 + .95 * thick, long = Math.min(full, Math.max(7, free * part));
-      if (Math.hypot(mx - x, my - y) < long * 1.3) [mx, my] = other;  // the bend lies too close to give a direction
-      const h = Math.hypot(mx - x, my - y) || 1, u = (mx - x) / h, v = (my - y) / h;
-      const half = (4.6 + .85 * thick) * long / full, bx = x + u * long, by = y + v * long;
-      return {shape: `M${dot(x, y)}L${dot(bx - v * half, by + u * half)} ${dot(bx + v * half, by - u * half)}Z`, end: dot(bx - u, by - v)};
+    const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    // a filled band along a curve, from width w0 to w1, and its two halves along the crease; three curves, not a chain of
+    // points, or a phone would redraw slowly
+    const band = (p, c, q, w0, w1) => {
+      const unit = (a, b) => { const h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(a[1] - b[1]) / h, (b[0] - a[0]) / h]; };
+      const m = unit(p, c), n = unit(c, q), bent = Math.max(.5, 1 + m[0] * n[0] + m[1] * n[1]), mid = (w0 + w1) / 4 / bent;
+      const side = s => [dot(p[0] + s * m[0] * w0 / 2, p[1] + s * m[1] * w0 / 2), dot(c[0] + s * (m[0] + n[0]) * mid, c[1] + s * (m[1] + n[1]) * mid),
+        dot(q[0] + s * n[0] * w1 / 2, q[1] + s * n[1] * w1 / 2)];
+      const left = side(1), right = side(-1), line = [dot(...p), dot(...c), dot(...q)];
+      const close = ([a, b, d], [e, f, g]) => `M${a}Q${b} ${d}L${g}Q${f} ${e}Z`;
+      const towards = q[1] - p[1] > q[0] - p[0];  // is the left side the one towards the lamp?
+      return {all: close(left, right), halves: () => [close(line, towards ? left : right), close(line, towards ? right : left)]};
     };
     for (const l of links) {
       const {source: a, target: b, el} = l, bend = l.now.bend;
-      const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend;
-      const thick = girth(l), from = rim(a, mx, my, l.back ? 5 : 1), to = rim(b, mx, my, 5), part = l.back ? .42 : .75;
+      let {mx, my, thick, from, to, part} = shape(l, a, b, bend, l.now.t0, l.now.t1);
+      const open = l.open ?? 1;
+      if (open < 1) {  // unfolding: the first part of the same curve
+        const g = .12 + .88 * open * (2 - open), c = [mx, my], p = mix(from, c, g);
+        to = mix(p, mix(c, to, g), g); [mx, my] = p;
+      }
       const end = head(to, mx, my, thick, from, part), start = l.back ? head(from, mx, my, thick, to, part) : null;
-      const path = `M${start ? start.end : dot(...rim(a, mx, my, 1))}Q${dot(mx, my)} ${end.end}`, heads = end.shape + (start ? start.shape : '');
-      set(el.cap, 'd', heads); set(el.tip, 'd', heads);
-      set(el.edge, 'd', path); set(el.wire, 'd', path); set(el.beads, 'd', l.hot ? path : '');
-      if (all) set(el.arrow, 'opacity', l.now.a.toFixed(2));
+      const p = start ? start.end : from, c = [mx, my];
+      // a long blade: a narrow source and a wide end at the head, wider still in focus
+      const wider = l.hot ? 3.5 : 0, w0 = l.back ? Math.min(thick * .85 + wider / 2, Math.max(1.5, .1 * Math.hypot(to[0] - from[0], to[1] - from[1]))) : .7, w1 = l.back ? w0 : Math.max(3.4, 1.2 * thick) + wider;
+      const strip = band(p, c, end.end, w0, w1);
+      // the lamp is at the top left, so the middle of the arch throws its shadow down and to the right
+      const rise = Math.min(small ? 5 : 11, 2 + .03 * Math.hypot(to[0] - from[0], to[1] - from[1])) * k;
+      const under = band(p, [c[0] + rise * (.8 + eye.x), c[1] + rise * (1.3 + eye.y)], end.end, w0, w1);
+      set(el.cast, 'd', under.all + end.all + (start ? start.all : ''));
+      set(el.cast, 'transform', small ? 'translate(.5,1)' : 'translate(1,1.6)');
+      // the two halves of a head follow the same lamp as the strip
+      const [light, shaded] = strip.halves();
+      set(el.lit, 'd', light);
+      set(el.tip, 'd', end.all + (start ? start.all : ''));
+      set(el.shade, 'd', shaded + end.halves[1] + (start ? start.halves[1] : ''));
+      if (all) for (const part of [el.arrow, el.cast]) set(part, 'opacity', l.now.a.toFixed(2));
     }
     for (const n of nodes) {
       const {el, now} = n, at = `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`;
@@ -1144,12 +1350,22 @@ else {
       if (pictures) set(el.holder, 'transform', at);
       set(el.hit, 'transform', at);
       set(el.name, 'transform', `translate(${(n.x + now.tx).toFixed(1)},${(n.y + now.ty).toFixed(1)}) scale(${(now.f / 20).toFixed(3)})`);
+      // the nearer the channel, the farther and softer the wide shadow; it lies on the sheet, so the eye shifts it
+      const slip = (now.z - .35) * reach * .4 * 50 / Math.max(8, n.r), drop = 6 + 22 * clamp(now.z);
+      set(el.shadow, 'cx', (drop * .65 + eye.x * slip).toFixed(1));
+      set(el.shadow, 'cy', (drop + eye.y * slip).toFixed(1));
       if (!all) continue;
+      set(el.shadow, 'r', (60 + 26 * clamp(now.z)).toFixed(0));
       set(el.body, 'transform', `scale(${(n.r / 50).toFixed(3)})`);
+      const edge = Math.max(1, (47 + 130 / n.r) / 53.6).toFixed(3);  // at least 2 px of cream outside the ring
+      set(el.cut, 'transform', `scale(${edge})`);
+      set(el.card, 'transform', `translate(.8,1.1) scale(${edge})`);
       set(el.hit, 'r', Math.max(22, n.r).toFixed(0));
-      set(el.disc, n.logo ? 'stroke' : 'fill', n.faded(Math.round(10 * (1 - clamp(now.z))) / 20));
-      if (n.logo) set(el.disc, 'fill', 'transparent');
-      set(el.veil, 'fill-opacity', (1 - now.a * (n.logo ? .6 + .4 * clamp(now.z) : 1)).toFixed(2));
+      const shade = n.faded(Math.round(10 * (1 - clamp(now.z))) / 20), ink = Math.round(20 * now.ink) / 20;
+      set(el.disc, n.logo ? 'stroke' : 'fill', n.logo ? shade : inked(shade, ink));
+      if (n.logo) { set(el.disc, 'fill', 'transparent'); set(el.ink, 'opacity', ink); }
+      else if (el.letters) set(el.letters, 'fill', inked(tone(n.share)[1], ink));
+      set(el.veil, 'fill-opacity', (.3 * (1 - now.a)).toFixed(2));  // light: every channel stays recognisable, the one ink does the rest
       set(el.name, 'opacity', now.t.toFixed(2));
       if (!el.badge) continue;
       const seen = clamp((now.a - .5) * 4), size = pictures ? tag(n, n.r) : Math.max(9.5, n.r * .54);
@@ -1202,23 +1418,24 @@ else {
     gliding = false;
     const k = view.k / drawnAt.k;
     svgEl.style.transform = '';
-    svgEl.style.touchAction = view.k > 1.02 ? 'none' : '';
     stage.classList.remove('gliding');
     for (const n of nodes) for (const key of ['f', 'tx', 'ty']) n.now[key] *= k;  // names go back to their size softly
     names(); paint(); draw(true); wake();
   }
 
   const zoom = d3.zoom().scaleExtent([.6, 5])
-    .filter(e => e.type === 'wheel' ? e.ctrlKey || e.metaKey : e.type.startsWith('touch') ? e.touches.length > 1 || view.k > 1.02 : !e.button)
+    .filter(e => e.type === 'wheel' ? e.ctrlKey || e.metaKey : e.type.startsWith('touch') ? e.touches.length > 1 : !e.button)
     .on('zoom', e => { view = e.transform; resized = true;
       if (e.sourceEvent?.type.startsWith('touch')) { glide(); return; }
-      svgEl.style.touchAction = view.k > 1.02 ? 'none' : '';  // one finger moves an enlarged graph, else it scrolls the page
       if (nodes[0].goal) { names(); paint(); wake(); } })
     .on('end', land);
   // on the stage, not on the picture: the picture itself moves under the finger
   const ground = d3.select(stage).call(zoom).on('dblclick.zoom', null);
   svg.on('click', () => {  // an empty place: back to the whole graph
-    if (shifted && picked === null) { shifted = false; arrange(); }
+    if (shifted && picked === null) {  // back to the places and sizes of the opening: they are counted for the whole view
+      shifted = false;
+      const seen = view; view = d3.zoomIdentity; arrange(); view = seen;
+    }
     pick(null); fit();
   });
   let shifted = false;  // circles dragged by hand
@@ -1227,11 +1444,10 @@ else {
   stage.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const area = stage.getBoundingClientRect();
-    mouse = true;
     look.x = clamp((e.clientX - area.x) / area.width * 2 - 1, -1); look.y = clamp((e.clientY - area.y) / area.height * 2 - 1, -1);
     wake();
   });
-  stage.addEventListener('pointerleave', () => { mouse = false; wake(); });
+  stage.addEventListener('pointerleave', () => { look.x = look.y = 0; wake(); });
   d3.selectAll([...node, ...name, ...hit])
     .on('pointerenter', (e, n) => { if (e.pointerType === 'mouse' && over !== n.id) { over = n.id; aim(false); } })
     .on('pointerleave', () => { if (over !== null) { over = null; aim(false); } })
@@ -1250,7 +1466,6 @@ else {
     from?.focus({preventScroll: true});
   });
   arrange(); aim();
-  new IntersectionObserver(([seen]) => { visible = seen.isIntersecting; wake(); }).observe(stage);
   let last = [svgEl.clientWidth, svgEl.clientHeight];
   new ResizeObserver(() => {
     const size = [svgEl.clientWidth, svgEl.clientHeight];
@@ -1582,9 +1797,8 @@ else {
 
   let finger = null;
   addEventListener('touchstart', e => {
-    const at = e.touches[0], svg = e.target.closest?.('.flow svg');
-    // an enlarged graph moves under one finger
-    finger = e.touches.length > 1 || svg?.style.touchAction === 'none' ? null
+    const at = e.touches[0];
+    finger = e.touches.length > 1 ? null
       : {x: at.clientX, y: at.clientY, target: e.target, deck: Boolean(e.target.closest?.('main'))};
   }, {passive: true});
   addEventListener('touchmove', e => {
