@@ -149,6 +149,9 @@ section:not(.hero){padding-block:clamp(48px,6vw,96px)}
 .download h3{font-size:36px;font-weight:600}
 .download small,.about .download p{margin:0;font-size:14px;text-align:center;color:var(--muted)}
 .download .btn{margin:12px 0}
+.stores{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+.stores .btn{flex:1 0 auto;max-width:240px}
+.stores .secondary{background:color-mix(in oklch,var(--ink) 9%,transparent)}
 .about .download .how{max-width:23em;text-wrap:balance}
 /* The code stays dark on light in both themes: many scanners reject inverted ones. */
 .release{display:flex;align-items:center;gap:18px;max-width:340px;margin:10px 0;line-height:1.4;text-align:left}
@@ -671,6 +674,15 @@ noscript img{width:100%;border-radius:28px}
  .deck .qr{width:104px;height:104px}
  .deck footer{padding:2px 0 6px}
 }
+/* Two buttons must not make the card outgrow a low window: stack compact ones, or keep one row. */
+@media screen and (max-height:820px) and (min-width:701px) and (max-width:1023px) and (min-height:621px) and (orientation:landscape){
+ .deck .download .mark{display:none}
+ .deck .stores .btn{min-height:44px;padding-block:8px;margin:3px 0}
+}
+@media screen and (max-height:800px) and (min-width:1024px) and (max-width:1279px) and (min-height:621px){
+ .deck .stores{flex-wrap:nowrap;gap:0 8px}
+ .deck .stores .btn{padding-inline:14px;gap:8px}
+}
 @media screen and (max-height:760px) and (max-width:539px){
  .deck main>section{padding-block:6px 12px}
  .deck .section-top h2,.deck h2{font-size:28px}
@@ -681,10 +693,13 @@ noscript img{width:100%;border-radius:28px}
  .deck .download{padding:16px 14px;gap:6px}
  .deck .download .mark{display:none}
  .deck .download .btn{min-height:46px;margin:2px 0}
+ .deck .stores{row-gap:4px}
  .deck footer{padding:2px 0 4px}
 }
 @media screen and (max-height:610px) and (max-width:539px){
  .deck .demo .wheel{width:min(62vw,27svh);min-width:0}
+ .deck .download{padding-block:10px}
+ .deck .download .btn{padding-block:11px}
  .deck .prompt{min-height:36px}
  .deck .tiles{gap:6px;margin-top:8px}
  .deck .mode a{padding:8px 12px;gap:1px 10px}

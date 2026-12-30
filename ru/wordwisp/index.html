@@ -17,7 +17,7 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:image" content="https://miklushov.com/wordwisp/assets/img/ru-feature.jpg">
   <link rel="icon" href="/wordwisp/assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=lic1">
+  <link rel="stylesheet" href="/wordwisp/assets/style.css?v=play1">
   <script src="/wordwisp/assets/theme.js?v=1"></script>
   <script defer src="/wordwisp/assets/ink.js?v=v074"></script>
   <script defer src="/wordwisp/assets/wheel.js?v=v074"></script>
@@ -48,7 +48,7 @@
         <p class="pitch">Соединяйте буквы и решайте кроссворды. Бесплатно, без рекламы и интернета.</p>
         <div class="get">
           <a href="#daily" data-word="Дейлик" class="btn primary daily-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Играть в дейлик</a>
-          <a class="btn secondary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a>
+          <a class="btn secondary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v1.0.1/wordwisp-1.0.1.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a>
         </div>
         <div class="difficulty" title="Задаёт сложность дейлика и цвета страницы" role="group" aria-label="Сложность">
           <div class="level-cap"><span>Сложность</span><output for="tier">Средний</output></div>
@@ -104,12 +104,15 @@
       </div>
       <div class="download">
         <span class="mark"></span><h3>wordwisp</h3>
-        <p>Android 8.0 и новее · 5,5 МБ<br>v0.7.4 · GPL-3.0</p>
-        <a class="btn primary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a>
+        <p>Android 8.0 и новее · 5,5 МБ<br>v1.0.1 · GPL-3.0</p>
+        <div class="stores">
+          <a class="btn primary" href="https://play.google.com/store/apps/details?id=com.miklushov.wordwisp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#play"/></svg>Google Play</a>
+          <a class="btn secondary" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v1.0.1/wordwisp-1.0.1.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a>
+        </div>
         <p class="how">Откройте скачанный файл. Если Android спросит, разрешите браузеру устанавливать приложения.</p>
         <a class="release" href="https://github.com/AntonMiklushov/wordwisp/releases/latest"><svg class="qr" aria-hidden="true"><use href="/wordwisp/assets/qr.svg#github"/></svg><span>Последний релиз на GitHub<small>Наведите камеру, чтобы открыть его на телефоне</small></span></a>
         <!-- Google Play: build the code with tools/build-qr.mjs, then copy the .release link above with #play. -->
-        <small>Google Play и F-Droid — скоро</small>
+        <small>F-Droid — скоро</small>
       </div>
     </section>
     <dialog id="viewer" aria-label="Скриншоты">
@@ -145,7 +148,7 @@
           </button>
         </div>
         <div class="game-foot"><button class="clear">Сбросить</button><button class="submit">Проверить</button></div>
-        <div class="result" hidden><h3>Дейлик пройден!</h3><button type="button" class="btn primary onward"></button><div class="after"><button type="button" class="btn secondary share">Поделиться</button><a class="btn secondary apk" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v0.7.4/wordwisp-0.7.4.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a></div><button type="button" class="again">Решить заново</button></div>
+        <div class="result" hidden><h3>Дейлик пройден!</h3><button type="button" class="btn primary onward"></button><div class="after"><button type="button" class="btn secondary share">Поделиться</button><a class="btn secondary apk" href="https://github.com/AntonMiklushov/wordwisp/releases/download/v1.0.1/wordwisp-1.0.1.apk" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/wordwisp/assets/icons.svg#android"/></svg>Скачать APK</a></div><button type="button" class="again">Решить заново</button></div>
       </div>
       <div class="error" hidden><p>Не удалось открыть дейлик.</p><button class="btn primary retry">Попробовать снова</button></div>
       <div class="loading"><p role="status">Собираем кроссворд…</p><progress max="1" value="0" aria-label="Собираем кроссворд…"></progress></div>
